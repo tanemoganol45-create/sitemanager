@@ -126,7 +126,7 @@ body.clientmode #clientApp{display:block}
 </head>
 <body>
 <div class="header">
-  <div id="hdrHub" class="logo"><div class="logo-icon" id="logoN">M</div><div><h1>SITE MANAGER</h1><div class="hsub" id="topInfo">SITE MANAGER · V22.7</div></div></div>
+  <div id="hdrHub" class="logo"><div class="logo-icon" id="logoN">M</div><div><h1>SITE MANAGER</h1><div class="hsub" id="topInfo">SITE MANAGER · V22.8</div></div></div>
   <div id="hdrSite" class="logo hidden"><button class="backbtn" onclick="quitterChantier()">←</button><div><h1 id="hs_nom"></h1><div class="hsub" id="hs_sub"></div></div></div>
   <div style="display:flex;align-items:center;gap:2px">
     <div class="syncb" id="syncBadge" onclick="ouvrirSync()">☁️ non connecté</div>
@@ -2121,7 +2121,7 @@ $('listeAlertes').addEventListener('click', e => {
 function nomEntreprise(){ const n = (store.get('proch_entreprise') || '').trim(); return n.toUpperCase() === 'NYOM BTP' ? '' : n; }
 function majEntreprise(){
   const n = nomEntreprise();
-  $('topInfo').innerText = (n ? 'SITE MANAGER • ' + n : 'SITE MANAGER') + ' · V22.7';
+  $('topInfo').innerText = (n ? 'SITE MANAGER • ' + n : 'SITE MANAGER') + ' · V22.8';
   $('logoN').textContent = 'M';
 }
 function sauverEntreprise(){
@@ -5704,6 +5704,21 @@ function syncInit(){
   syChargerSDK().then(fb => syEcouterAuth(fb)).catch(() => { syBadge(); });
 }
 if(CLIENT_MODE) cpDemarrer(); else syncInit();
+/* V22.8 : devis créé depuis l'Atelier 2D (quantités du plan + prix de la bibliothèque) */
+function a2dDevisImporter(){
+  let p = null; try{ p = JSON.parse(localStorage.getItem('a2d_devis') || 'null'); }catch(e){}
+  if(!p || !Array.isArray(p.lines) || !p.lines.length) return;
+  if(CLIENT_MODE || !PERM.full) return;
+  try{ localStorage.removeItem('a2d_devis'); }catch(e){}
+  DOCS_GLOBAL = true; openPage('docs'); docNouveau('devis');
+  DOC.objet = p.objet || ''; DOC.notes = p.notes || '';
+  let sans = 0;
+  DOC.lignes = p.lines.map(x => { const ba = x.art ? bibArtNom(x.art) : null; const pr = ba ? num(ba.p) : 0; if(!pr) sans++; return {id:docIdLigne(), d:ba ? ba.nom : x.d, u:ba ? ba.u : (x.u || ''), q:x.q, p:pr, g:x.g || ''}; });
+  docAfficher(); docSauver('');
+  docOuvrir(DOC.id);
+  toast('📐 Devis créé depuis le plan' + (sans ? ' : ' + sans + ' ligne(s) à chiffrer' : '') + ' — vérifie les prix');
+}
+setTimeout(a2dDevisImporter, 1200); setTimeout(a2dDevisImporter, 6000);
 
 </script>
 <script>/* pdf-lib 1.17.1 (MIT) */

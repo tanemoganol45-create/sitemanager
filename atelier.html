@@ -730,7 +730,7 @@ function npOpen(title,val,ok,tog){let el=document.getElementById('np');
 
 function axPts(q,m){const sg=Math.sign(q.d)||1;let a=q.A,b=q.B,v=Math.abs(q.d);if(m==='net'){a=[q.A[0]+q.n[0]*sg*q.ho,q.A[1]+q.n[1]*sg*q.ho];b=[q.B[0]-q.n[0]*sg*q.hc,q.B[1]-q.n[1]*sg*q.hc];v=v-q.ho-q.hc;}return{a,b,v,mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
 function axM(){const k=selKey();return S.axSet&&S.axSet.key===k?S.axSet.m:(S.dupKey===k?'axe':'net');}
-const ATELIER_VER='Atelier V28.4 · 29 nov';
+const ATELIER_VER='Atelier V28.5 · 29 nov';
 /* ===== V27 : meubles (vue de dessus, symboles simples) ===== */
 const FR=(x,y,w,h,r,f)=>({t:'R',x,y,w,h,r:r||0,f:f===undefined?1:f}),FE=(x,y,w,h,f)=>({t:'E',x,y,w,h,f:f===undefined?1:f}),FL=(x1,y1,x2,y2)=>({t:'L',x1,y1,x2,y2}),FT=(s,x,y,h)=>({t:'T',s,x,y,h});
 const FB=two=>[FR(0,0,1,1,.03)].concat(two?[FR(.06,.05,.41,.15,.3),FR(.53,.05,.41,.15,.3)]:[FR(.14,.05,.72,.15,.3)],[FL(0,.36,1,.36)]);
@@ -1389,6 +1389,7 @@ $('#sh-b').addEventListener('click',e=>{const b=e.target.closest('[data-sa]');if
  else if(a==='json')saveFile((D.name||'projet').replace(/[^\w\-]+/g,'_')+'.a2d.json',new Blob([JSON.stringify(D)],{type:'application/json'}));
  else if(a==='import')$('#f-json').click();
  else if(a==='res')copyText(resumeText());
+ else if(a==='devis')a2dDevis();
  else if(a.startsWith('dm-')){D.set.dm=a.slice(3);touch();refreshSheet();draw();}
  else if(a.startsWith('ang-')){D.set.ang=a.slice(4);touch();refreshSheet();}
  else if(a==='sc-proj'||a==='sc-all'){SCOPE=a==='sc-all'?'all':'proj';try{localStorage.setItem('a2d_scope',SCOPE);}catch(e){}refreshSheet();toast(SCOPE==='all'?'Tes réglages valent pour tous tes projets.':'Tes réglages valent pour ce projet seulement.');}
@@ -1426,9 +1427,23 @@ function metresSheet(){const m=metres(),pr=D.pr;
   <div class="note" style="margin-top:6px">Agglos = surface nette × ${pr.aggM2} /m². Ciment de pose = agglos ÷ ${pr.aggSac}. Béton = volume × ${pr.bet} sacs/m³. Fer = ${pr.barresPost} barres par poteau. Estimation indicative à vérifier : ce n'est ni un devis ni une note de calcul de structure.</div></div>
  <div class="card"><h4>Prix et coefficients (modifiables)</h4>
   ${[['agglo','Prix d\'un agglo (FCFA)'],['sac','Prix d\'un sac de ciment'],['barre','Prix d\'une barre de fer 12 mm'],['mo','Main d\'œuvre par m²'],['aggM2','Agglos par m² de mur'],['aggSac','Agglos par sac de ciment'],['barresPost','Barres de fer par poteau'],['bet','Sacs de ciment par m³ de béton']].map(([k,l])=>`<div class="sw"><span>${l}</span><input class="inp n" inputmode="decimal" data-pf="${k}" value="${pr[k]}"></div>`).join('')}</div>
- <button class="btn pri" style="width:100%" data-sa="res">Copier le résumé</button>`;}
+ <div class="card"><h4>Devis</h4><div class="note">Crée dans SITE MANAGER un devis de gros œuvre (agglos, ciment, fer, portes, fenêtres) avec les quantités de ce plan et les prix de ta base de prix. Tu vérifies et tu ajustes ensuite dans le devis.</div><button class="btn pri" style="width:100%;margin-top:8px" data-sa="devis">Créer un devis (gros œuvre)</button></div>
+ <button class="btn" style="width:100%" data-sa="res">Copier le résumé</button>`;}
 $('#b-metres').onclick=()=>{if(S.mode==='meet'){openSheet('Compte rendu de réunion',meetSheet);}else openSheet('Métrés et coût',metresSheet);};
 $('#b-menu').onclick=()=>openSheet('Projet et réglages',projectSheet);
+function a2dDevis(){const m=metres();if(!D.walls.length)return toast('Le plan est vide.');
+ const L=m.L||1,L20=D.walls.filter(w=>w.t>=.18).reduce((x,w)=>x+wlen(w),0),q20=Math.round(m.agg*L20/L),q15=m.agg-q20,ln=[];
+ const G1='MAÇONNERIE',G2='BÉTON ARMÉ',G3='OUVERTURES',G4='MAIN D\'ŒUVRE';
+ if(q20>0)ln.push({g:G1,art:'Agglo 20 vibré',d:'Agglo 20 vibré',u:'pièce',q:q20});
+ if(q15>0)ln.push({g:G1,art:'Agglo 15',d:'Agglo 15',u:'pièce',q:q15});
+ if(m.sacsPose+m.sacsBet>0)ln.push({g:G1,art:'Ciment',d:'Ciment',u:'sac',q:m.sacsPose+m.sacsBet});
+ if(m.barres>0)ln.push({g:G2,art:'Fer tor Ø12',d:'Fer tor Ø12',u:'barre',q:m.barres});
+ if(m.doors>0)ln.push({g:G3,d:'Portes',u:'u',q:m.doors});
+ if(m.wins>0)ln.push({g:G3,d:'Fenêtres',u:'u',q:m.wins});
+ if(m.surfMo>0)ln.push({g:G4,d:'Main d\'œuvre gros œuvre (surface bâtie)',u:'m2',q:Math.round(m.surfMo*10)/10});
+ try{localStorage.setItem('a2d_devis',JSON.stringify({v:1,name:D.name,objet:'TRAVAUX DE GROS ŒUVRE — '+String(D.name||'').toUpperCase(),notes:'Quantités estimées d\'après le plan (Atelier 2D), à vérifier.',lines:ln,ts:Date.now()}));}catch(e){return toast('Impossible de préparer le devis sur cet appareil.');}
+ try{autoSave();}catch(e){}
+ toast('Ouverture du devis dans SITE MANAGER…');setTimeout(()=>{location.href='./';},400);}
 function resumeText(){const m=metres();return `${D.name}\nMurs : ${fmt(m.L,2)} m (${m.n}) · surface nette ${fmt(m.net,1)} m²\nPièces : ${m.rooms.map(r=>r.name+' '+fmt(r.area,2)+' m²').join(' · ')||'—'} (total ${fmt(m.sRooms,2)} m²)\nAgglos : ${F0(m.agg)} × ${F0(D.pr.agglo)} FCFA\nSacs de ciment : ${m.sacsPose+m.sacsBet} × ${F0(D.pr.sac)} FCFA\nFer 12 mm : ${m.barres} barres × ${F0(D.pr.barre)} FCFA\nMain d'œuvre : ${fmt(m.surfMo,1)} m² × ${F0(D.pr.mo)} FCFA\nTOTAL ESTIMÉ : ${F0(m.c.tot)} FCFA\nEstimation indicative à vérifier.\n— ProCi-Arch`;}
 function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Résumé copié.'),()=>fallbackCopy(t));else fallbackCopy(t);}
 function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Résumé copié.');}catch(_){toast('Copie impossible.');}a.remove();}
