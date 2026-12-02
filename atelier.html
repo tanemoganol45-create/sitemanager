@@ -343,15 +343,15 @@ function coterPiece(r,q){const x=r.sx,y=r.sy,U=rayHit(x,y,0,-1),Dn=rayHit(x,y,0,
  if(!q){refresh();toast('Pièce cotée : '+fmt(l+rr,2)+' × '+fmt(u+d,2)+' m');}return n;}
 function coterTout(){const rs=D.rooms.filter(r=>!r.dup&&r.area!=null&&!r.open);if(!rs.length)return toast('Aucune pièce fermée à coter.');push();let n=0;rs.forEach(r=>{n+=coterPiece(r,true)||0;});refresh();toast(n?(n/2)+' pièce(s) cotée(s) (largeur × longueur). Tu peux déplacer ou supprimer chaque cote.':'Toutes les pièces sont déjà cotées.');}
 function updFab(){let el=document.getElementById('fabsel');const k=S.sel&&S.sel.k,s=(S.tool==='select'&&S.mode==='plan'&&S.sel)?getSel():null;
- const ok=s&&['op','post','foot','cote','mb'].includes(k)&&ptrs.size===0&&!sheetOpen&&!S.panel&&!(S.ms&&S.ms.items&&S.ms.items.length);
- if(!ok){if(el)el.hidden=true;return;}
+ const ok=s&&['op','post','foot','cote','mb'].includes(k)&&ptrs.size===0&&!sheetOpen&&!S.panel&&!(S.ms&&S.ms.items&&S.ms.items.length)&&$('#home').hidden;
+ if(!ok){if(el)el.style.display='none';return;}
  const v=view(),r=cv.getBoundingClientRect();let ax,ay;
- if(k==='op'){const G=opGeom(s);if(!G){if(el)el.hidden=true;return;}ax=v.ox+G.cx*v.s;ay=v.oy+G.cy*v.s+(G.w.t/2*v.s)+34;}
+ if(k==='op'){const G=opGeom(s);if(!G){if(el)el.style.display='none';return;}ax=v.ox+G.cx*v.s;ay=v.oy+G.cy*v.s+(G.w.t/2*v.s)+34;}
  else if(k==='mb'){ax=v.ox+s.x*v.s;ay=v.oy+s.y*v.s+Math.hypot(s.sl,s.sw)/2*v.s+30;}
  else if(k==='post'||k==='foot'){ax=v.ox+s.x*v.s;ay=v.oy+s.y*v.s+Math.max(24,(s.sw||.3)*v.s/2+14);}
  else if(k==='cote'){const G=coteGeom(s);ax=v.ox+G.mid[0]*v.s;ay=v.oy+Math.max(G.a2[1],G.b2[1],G.mid[1])*v.s+38;}
  else{ax=v.ox+(s.x1+s.x2)/2*v.s;ay=v.oy+Math.max(s.y1,s.y2)*v.s+((s.t||s.s||.1)/2*v.s)+36;}
- if(ax<-24||ax>r.width+24||ay<-24||ay>r.height+24){if(el)el.hidden=true;return;}
+ if(ax<-24||ax>r.width+24||ay<-24||ay>r.height+24){if(el)el.style.display='none';return;}
  const isDoor=false,wd=38;
  if(!el){el=document.createElement('div');el.id='fabsel';el.style.cssText='position:fixed;z-index:35;display:flex;gap:6px;touch-action:manipulation';
   el.addEventListener('pointerdown',e=>{e.stopPropagation();const b=e.target.closest('[data-fa="dup"]');if(!b||ptrs.size)return;e.preventDefault();dupGesture(e);});
@@ -359,7 +359,7 @@ function updFab(){let el=document.getElementById('fabsel');const k=S.sel&&S.sel.
    if(a==='dup'){}else if(a==='hinge'){push();q.hinge=q.hinge?0:1;refresh();}else if(a==='side'){push();q.side=q.side?0:1;refresh();}});document.body.appendChild(el);}
  const sig=isDoor?'d':'n';if(el.dataset.sig!==sig){el.dataset.sig=sig;el.innerHTML='<button data-fa="dup" aria-label="Doubler" title="Doubler" style="width:38px;height:38px;border:1px solid #e2e8f0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;padding:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F07A1A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="13" height="13" rx="2.5"/><path d="M8 8V5.5A2.5 2.5 0 0 1 10.5 3H18.5A2.5 2.5 0 0 1 21 5.5V13.5A2.5 2.5 0 0 1 18.5 16H16"/></svg></button>';}
  const x=Math.max(r.left+4,Math.min(r.left+r.width-84-wd,r.left+ax-wd/2)),y=Math.max(r.top+4,Math.min(r.top+r.height-56,r.top+ay));
- el.style.left=x+'px';el.style.top=y+'px';el.hidden=false;}
+ el.style.left=x+'px';el.style.top=y+'px';el.style.display='flex';}
 function addCote(a,b){if(Math.hypot(b[0]-a[0],b[1]-a[1])<.05)return toast('Points trop proches.');push();const nc={id:NID(),x1:a[0],y1:a[1],x2:b[0],y2:b[1],off:0},pv=D.cotes.length?D.cotes[D.cotes.length-1]:null;
  if(S.chainCont&&pv&&Math.hypot(pv.x2-a[0],pv.y2-a[1])<1e-6){const L1=Math.hypot(pv.x2-pv.x1,pv.y2-pv.y1)||1e-6,L2=Math.hypot(b[0]-a[0],b[1]-a[1]),u1x=(pv.x2-pv.x1)/L1,u1y=(pv.y2-pv.y1)/L1,u2x=(b[0]-a[0])/L2,u2y=(b[1]-a[1])/L2;
   if(Math.abs(u1x*u2y-u1y*u2x)<.03){const n2x=-u2y,n2y=u2x,dt=-u1y*n2x+u1x*n2y;nc.off=Math.round(((pv.x1-a[0])*n2x+(pv.y1-a[1])*n2y+(pv.off||0)*dt)*1000)/1000;}}
@@ -459,6 +459,7 @@ function postGuides(o){const a=o.a||0,c=Math.cos(a),sn=Math.sin(a),out=[];
   if(best!==null)out.push({a:P,b:[P[0]+dir[0]*best,P[1]+dir[1]*best],d:best});});
  return out;}
 /* ---------- V28.6 : poteaux libres ---------- */
+function pdm(){return S.pmagOn?((D.set.pmode&&D.set.pmode!=='libre')?D.set.pmode:'fleur'):'libre';}
 function pmode(){return D.set.pmode||(D.set.postAlign===false?'libre':'fleur');}
 function postPlace(o,x,y,keep,mode,rad){mode=mode||pmode();S.pmag=null;
  if(mode!=='libre'){let best=null;const rr=rad==null?14/V.s:rad;
@@ -868,7 +869,7 @@ function npOpen(title,val,ok,tog){let el=document.getElementById('np');
 
 function axPts(q,m){const sg=Math.sign(q.d)||1;let a=q.A,b=q.B,v=Math.abs(q.d);if(m==='net'){a=[q.A[0]+q.n[0]*sg*q.ho,q.A[1]+q.n[1]*sg*q.ho];b=[q.B[0]-q.n[0]*sg*q.hc,q.B[1]-q.n[1]*sg*q.hc];v=v-q.ho-q.hc;}return{a,b,v,mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
 function axM(){const k=selKey();return S.axSet&&S.axSet.key===k?S.axSet.m:(S.dupKey===k?'axe':'net');}
-const ATELIER_VER='Atelier V28.9 · 2 déc';
+const ATELIER_VER='Atelier V29.0 · 2 déc';
 /* ===== V27 : meubles (vue de dessus, symboles simples) ===== */
 const FR=(x,y,w,h,r,f)=>({t:'R',x,y,w,h,r:r||0,f:f===undefined?1:f}),FE=(x,y,w,h,f)=>({t:'E',x,y,w,h,f:f===undefined?1:f}),FL=(x1,y1,x2,y2)=>({t:'L',x1,y1,x2,y2}),FT=(s,x,y,h)=>({t:'T',s,x,y,h});
 const FB=two=>[FR(0,0,1,1,.03)].concat(two?[FR(.06,.05,.41,.15,.3),FR(.53,.05,.41,.15,.3)]:[FR(.14,.05,.72,.15,.3)],[FL(0,.36,1,.36)]);
@@ -1072,7 +1073,7 @@ function alignPost(o,x,y,keep){let best=null;D.walls.forEach(w=>{const r=distSeg
  o.x=px;o.y=py;o.a=ang;if(!keep){o.sw=D.set.postW||w.t;if(corner)o.sl=D.set.postL||w.t;else if(!o.sl||o.sl===w.t)o.sl=D.set.postL||D.set.postS;}return true;}
 function placePoint(w,kind){
  if(kind==='post'){const p=snapPt(w,null);const o={id:0,x:p[0],y:p[1],a:0,sw:D.set.postW||D.set.postS,sl:D.set.postL||D.set.postS};
-  postPlace(o,w[0],w[1],false);
+  postPlace(o,w[0],w[1],false,pdm());
   if(D.posts.some(q=>Math.hypot(q.x-o.x,q.y-o.y)<.05))return toast('Déjà un poteau ici.');push();o.id=NID();D.posts.push(o);S.sel={k:'post',id:o.id};refresh();return;}
  const p=snapPt(w,null);if(D.foots.some(q=>Math.hypot(q.x-p[0],q.y-p[1])<.05))return toast('Déjà un élément ici.');push();
  const o={id:NID(),x:p[0],y:p[1],s:D.set.footS,a:0};D.foots.push(o);S.sel={k:'foot',id:o.id};refresh();}
@@ -1205,8 +1206,8 @@ function moveOne(p){const d=Math.hypot(p.x-p.sx,p.y-p.sy),v=view(),w=toW(p);if(d
  if(m==='resizemb'){const o=getSel();if(!dn.pushed){push();dn.pushed=true;}const a=o.a||0,c=Math.cos(a),sn=Math.sin(a),dx=w[0]-dn.goff[0]-dn.fix[0],dy=w[1]-dn.goff[1]-dn.fix[1];const isP=S.sel.k==='post',mn=isP?.05:.1,gr=isP?100:20;let nl=Math.max(mn,(dx*c+dy*sn)*dn.sg[0]),nw=Math.max(mn,(-dx*sn+dy*c)*dn.sg[1]);if(D.set.snap){nl=Math.max(mn,Math.round(nl*gr)/gr);nw=Math.max(mn,Math.round(nw*gr)/gr);}
   o.sl=nl;o.sw=nw;const cl=dn.sg[0]*nl/2,cw=dn.sg[1]*nw/2;o.x=dn.fix[0]+cl*c-cw*sn;o.y=dn.fix[1]+cl*sn+cw*c;setLoupe(p,w);draw();return;}
  if(m==='rotmb'){const o=getSel();if(!dn.pushed){push();dn.pushed=true;}let a=Math.atan2(w[1]-o.y,w[0]-o.x)+Math.PI/2;const cand=[0,R90,2*R90,3*R90];D.walls.forEach(q=>{const t=Math.atan2(q.y2-q.y1,q.x2-q.x1);for(let k=0;k<4;k++)cand.push(t+k*R90);});
-  let best=null,bd=4*Math.PI/180;cand.forEach(t=>{const d=((a-t)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(d)<bd){bd=Math.abs(d);best=t;}});if(best!==null)a=best;o.a=a;setLoupe(p,w);draw();return;}
- if(m==='movept'){const o=getSel();if(!dn.pushed){push();dn.pushed=true;}const pq=[w[0]+dn.off[0],w[1]+dn.off[1]];if(S.sel.k==='mb')mbMove(o,pq);else if(S.sel.k==='post')postPlace(o,pq[0],pq[1],true);else{const q=snapPt(pq,null);o.x=q[0];o.y=q[1];}setLoupe(p,[o.x,o.y]);draw();return;}
+  let best=null,bd=2*Math.PI/180;cand.forEach(t=>{const d=((a-t)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(d)<bd){bd=Math.abs(d);best=t;}});if(best!==null)a=best;o.a=a;setLoupe(p,w);draw();return;}
+ if(m==='movept'){const o=getSel();if(!dn.pushed){push();dn.pushed=true;}const pq=[w[0]+dn.off[0],w[1]+dn.off[1]];if(S.sel.k==='mb')mbMove(o,pq);else if(S.sel.k==='post')postPlace(o,pq[0],pq[1],true,pdm());else{const q=snapPt(pq,null);o.x=q[0];o.y=q[1];}setLoupe(p,[o.x,o.y]);draw();return;}
  if(m==='movepin'){if(!dn.pushed){push();dn.pushed=true;}dn.pin.x=w[0]+dn.off[0];dn.pin.y=w[1]+dn.off[1];draw();return;}}
 function upOne(p){S.pmag=null;S.alG=null;S.parG=null;S.dupG=null;S.loupe=null;S.angv=null;S.dupMode=false;const w=toW(p),m=dn.mode,t=S.tool;const moved=dn.moved;
  if(m==='drag'&&t==='cote'){S.draft=null;
@@ -1253,6 +1254,7 @@ const IC={
  window:'<rect x="4" y="8" width="16" height="8"/><path d="M12 8v8M4 12h16"/>',
  room:'<path d="M4 4h16v16H4z" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="2"/>',
  post:'<rect x="7" y="7" width="10" height="10" fill="currentColor"/>',
+ str:'<path d="M5 20V9M12 20V4M19 20V12M3 20h18"/>',
  foot:'<rect x="3" y="3" width="18" height="18" stroke-dasharray="3 3"/><rect x="9" y="9" width="6" height="6"/>',
  beam:'<path d="M3 12h18" stroke-dasharray="5 3" stroke-width="3"/>',
  erase:'<path d="M5 5l14 14M19 5L5 19"/>',
@@ -1270,13 +1272,14 @@ dup:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1
 const svg=n=>'<svg class="i" viewBox="0 0 24 24">'+IC[n]+'</svg>';
 const PLAN_TOOLS=[['select','Sélection'],['multi','Multi'],['wall','Mur'],['door','Porte'],['window','Fenêtre'],['line','Trait'],['shape','Forme'],['cote','Cote'],['room','Pièce'],['furn','Meubles'],['post','Poteau'],['foot','Semelle'],['erase','Gomme'],['pan','Main']];
 function renderTools(){const b=$('#tools');let h='';
- if(S.mode==='plan')PLAN_TOOLS.forEach(([k,l])=>h+=`<button data-tool="${k}" aria-pressed="${S.tool===k}">${svg(k)}<span>${l}</span></button>`);
+ if(S.mode==='plan')PLAN_TOOLS.forEach(([k,l])=>{h+=`<button data-tool="${k}" aria-pressed="${S.tool===k}">${svg(k)}<span>${l}</span></button>`;if(k==='foot')h+=`<button data-act="strw" style="color:#0b6bcb">${svg('str')}<span>Structure</span></button>`;});
  else{[['pin','Repère'],['select','Sélection'],['pan','Main']].forEach(([k,l])=>h+=`<button data-tool="${k}" aria-pressed="${S.tool===k}">${svg(k)}<span>${l}</span></button>`);
   h+='<div class="sep"></div>';
   h+=`<button data-act="photo">${svg('photo')}<span>Photo</span></button><button data-act="useplan">${svg('plan')}<span>Plan 2D</span></button><button data-act="mlist">${svg('list')}<span>Compte rendu</span></button><button data-act="mpng">${svg('png')}<span>Image</span></button>`;}
  b.innerHTML=h;}
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tool){const tk=b.dataset.tool;if(tk==='furn'&&S.mode==='plan'){S.dupMode=false;openSheet('Meubles et objets',furnSheet);return;}setTool(S.tool===tk&&tk!=='select'&&S.mode==='plan'?'select':tk);}
+ else if(b.dataset.act==='strw'){S.dupMode=false;openSheet('Structure',strSheet);}
  else if(b.dataset.act==='photo')$('#f-img').click();
  else if(b.dataset.act==='useplan')useAsMeetImage();
  else if(b.dataset.act==='mlist')openSheet('Compte rendu de réunion',meetSheet);
@@ -1298,7 +1301,7 @@ function renderQbar(){const q=$('#qbar'),sel=getSel();if(S.tool==='multi'&&S.mod
  else if(k==='line')h+=b('rot90','rot','90°')+b('toWall','link','En mur')+b('lsq','eq','Aligner')+b('lcl','link',sel.cl?'Ferme ✓':'Ferme',sel.cl?'hot':'');
  else if(k==='beam')h+=b('rot','rot','Pivoter');
  else if(k==='op'){if(sel.k==='door')h+=b('hinge','mir','Miroir')+b('side','flip','Sens');}
- else if(k==='post'){h+=b('rot','rot','Pivoter')+b('pal','eq','Aligner')+b('psec','select','Section');}
+ else if(k==='post'){h+=b('rot','rot','Pivoter')+b('pal','eq','Aligner')+b('pmag','link','Aimant',S.pmagOn?'hot':'')+b('psec','select','Section');}
  else if(k==='foot'){h+=b('psec','select','Section');}
  else if(k==='mb'){h+=b('rot','rot','90°');}
  if(k==='room')h+=b('lreset','rl','Recentrer');if(k==='pin')h+='';
@@ -1316,7 +1319,7 @@ $('#qbar').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(
  else if(a==='lock'){push();s.lk=!s.lk;toast(s.lk?'Mur verrouillé : il ne bouge plus.':'Mur déverrouillé.');refresh();}
  else if(a==='lnk'){D.set.link=D.set.link===false;touch();renderCtx();draw();toast(D.set.link===false?'Coins libres : un mur se décolle seul.':'Coins liés : les murs voisins suivent.');}
  else if(a==='hinge'){push();s.hinge=s.hinge?0:1;refresh();}else if(a==='side'){push();s.side=s.side?0:1;refresh();}
- else if(a==='keep')keepDims(s);else if(a.startsWith('sq'))squareWall(s,+a.slice(2));else if(a==='pal')postAct('pal');else if(a==='psec')openSheet('Section du poteau',secPickSheet);});
+ else if(a==='keep')keepDims(s);else if(a.startsWith('sq'))squareWall(s,+a.slice(2));else if(a==='pal')postAct('pal');else if(a==='pmag'){S.pmagOn=!S.pmagOn;toast(S.pmagOn?'Aimant ON : le poteau se colle aux murs.':'Aimant OFF : le poteau va exactement où tu le déposes.');renderCtx();}else if(a==='psec')openSheet('Section du poteau',secPickSheet);});
 function dupSel(inplace){const s=getSel();if(!s)return;const k=S.sel.k;push();let c;
  if(inplace&&k==='op'){c=Object.assign({},s,{id:NID()});D.ops.push(c);}
  else if(k==='wall'||k==='beam'||k==='line'){const L=wlen(s)||1,f=inplace?0:.5,nx=-(s.y2-s.y1)/L*f,ny=(s.x2-s.x1)/L*f;c=Object.assign({},s,{id:NID(),x1:s.x1+nx,y1:s.y1+ny,x2:s.x2+nx,y2:s.y2+ny});(k==='wall'?D.walls:k==='line'?D.lines:D.beams).push(c);}
@@ -1400,7 +1403,7 @@ function renderCtx(){const el=$('#ctx');let h='';const sel=getSel(),t=S.tool;
  else if(t==='multi')h+='<div class="note"><b>Multi :</b> touche des éléments un par un, ou glisse sur le vide pour les entourer. Glisse la sélection pour la déplacer. Copier → ouvre un autre projet → Coller.</div>';
  else if(t==='shape')h+=`<div class="row"><label>Forme</label>${[['rect','Rectangle'],['circle','Cercle']].map(([k,l])=>chip('shp',k,l,(S.shp||'rect')===k)).join('')}</div><div class="row"><label>Remplissage</label>${SFILLS.map(([v,l])=>chip('sfill',v,l,(S.sfill||'none')===v)).join('')}</div><div class="row"><button class="chip" data-act="spot" aria-pressed="${!!S.spot}">Poteau (rempli noir)</button><button class="chip" data-act="snap" aria-pressed="${D.set.snap}">Aimant</button></div><div class="note">Glisse pour tracer : rectangle = coin à coin, cercle = d'un bout du diamètre à l'autre. Ensuite touche la forme pour saisir ses dimensions.</div>`;
  else if(t==='room')h+='<div class="row"><button class="btn sm" data-act="rcoteall">📏 Coter toutes les pièces</button></div><div class="note">Touche l\'intérieur d\'une pièce fermée : la surface se calcule toute seule et se met à jour quand tu modifies les murs.</div>';
- else if(t==='post')h+=`<div class="row"><label>Taille</label>${[.15,.2,.25,.3].map(x=>chip('pst',x,Math.round(x*100)+' cm',Math.abs(D.set.postS-x)<.001)).join('')}</div><div class="row"><label>Pose</label>${[['fleur','À fleur'],['axe','Centré'],['libre','Libre']].map(([k,l])=>chip('pmode',k,l,pmode()===k)).join('')}</div><div class="row"><button class="btn sm" data-act="strw">Structure</button><button class="btn sm" data-act="pdup">Fusionner doublons</button><button class="btn pri sm" data-act="autoposts">Poteaux auto (angles + tous les ${fmt(D.set.spacing,1).replace(',0','')} m)</button></div><div class="note">${D.posts.length} poteau(x). Touche un poteau : carrés = taille, pastilles = cm exacts, ↻ = pivoter.</div>`;
+ else if(t==='post')h+=`<div class="row"><label>Taille</label>${[.15,.2,.25,.3].map(x=>chip('pst',x,Math.round(x*100)+' cm',Math.abs(D.set.postS-x)<.001)).join('')}</div><div class="row"><label>Aimant</label>${[['libre','Aucun (exact)'],['fleur','À fleur'],['axe','Centré']].map(([k,l])=>chip('pmode',k,l,k==='libre'?!S.pmagOn:(S.pmagOn&&pdm()===k))).join('')}</div><div class="row"><button class="btn sm" data-act="strw">Structure</button><button class="btn sm" data-act="pdup">Fusionner doublons</button><button class="btn pri sm" data-act="autoposts">Poteaux auto (angles + tous les ${fmt(D.set.spacing,1).replace(',0','')} m)</button></div><div class="note">${D.posts.length} poteau(x). Touche un poteau : carrés = taille, pastilles = cm exacts, ↻ = pivoter.</div>`;
  else if(t==='foot')h+=`<div class="row"><label>Taille</label>${[.6,.8,1,1.2].map(x=>chip('fst',x,Math.round(x*100)+'×'+Math.round(x*100),Math.abs(D.set.footS-x)<.001)).join('')}</div><div class="row"><button class="btn pri sm" data-act="autofoots">Une semelle sous chaque poteau</button><button class="btn sm" data-act="strw">Structure</button></div><div class="note">${D.foots.length} semelle(s).</div>`;
  else if(t==='erase')h+='<div class="note">Touche un élément pour l\'effacer (ouverture, poteau, mur, pièce…). « Annuler » le récupère.</div>';
  else if(t==='pan')h+='<div class="note">Glisse pour déplacer le plan. Pince pour zoomer.</div>';
@@ -1425,7 +1428,7 @@ $('#ctx').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
   case 'winc':chg(()=>{s.inc=!s.inc;});break;
   case 'wsq':D.set.sq=D.set.sq===false;touch();renderCtx();toast(D.set.sq===false?'Verrou d\'équerre désactivé : les murs peuvent s\'incliner.':'🔒 Verrou d\'équerre : un mur droit reste droit.');break;
   case 'wsqn':sqNext();break;
-  case 'pmode':D.set.pmode=v;D.set.postAlign=v!=='libre';touch();renderCtx();break;
+  case 'pmode':S.pmagOn=v!=='libre';if(v!=='libre')D.set.pmode=v;D.set.postAlign=S.pmagOn;touch();renderCtx();break;
   case 'pdup':postDedup();break;
   case 'psec':openSheet('Section du poteau',secPickSheet);break;
   case 'strw':openSheet('Structure',strSheet);break;
@@ -1916,7 +1919,7 @@ function drHtml(){const plans=allPlans().filter(r=>pjOf(r)===H.pj&&(H.own?r.ow==
  <div class="hb"><div class="hbar">${H.own?'':'<button class="btn pri" data-h="ndr">+ Créer un dessin</button>'}<button class="btn" data-h="exj">Sauvegarder ce projet (.json)</button>${H.own?'':'<button class="btn" data-h="imp">Importer</button>'}</div>
  <div class="hgrid">${plans.map(r=>`<div class="hd"><img data-h="open" data-id="${esc(r.id)}" src="${thumb(r)}" alt=""><div class="tt"><b style="font-size:14px;word-break:break-word">${esc(r.name)}</b><small style="display:block;color:var(--mut)">${dstr(r.ts)}</small><div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap"><button class="btn sm" data-h="open" data-id="${esc(r.id)}">Ouvrir</button><button class="btn sm" data-h="rndr" data-id="${esc(r.id)}">✎</button><button class="btn sm" data-h="cpdr" data-id="${esc(r.id)}" title="Copier vers un autre projet">⧉</button><button class="btn bad sm" data-h="dldr" data-id="${esc(r.id)}">🗑</button></div></div></div>`).join('')||'<div class="note" style="grid-column:1/-1">Aucun dessin dans ce projet.</div>'}</div></div>`;}
 function homeRender(){const h=$('#home');if(!h||h.hidden)return;const sc=h.querySelector('.hb');const top=sc?sc.scrollTop:0;h.innerHTML=H.view==='dr'?drHtml():pjHtml();const nb=h.querySelector('.hb');if(nb)nb.scrollTop=top;}
-function homeOpen(view){if(view)H.view=view;else H.view='pj';$('#home').hidden=false;homeRender();}
+function homeOpen(view){{const _f=document.getElementById('fabsel');if(_f)_f.style.display='none';}if(view)H.view=view;else H.view='pj';$('#home').hidden=false;homeRender();}
 function homeClose(){$('#home').hidden=true;}
 function newDessin(pj,pn){if(S.dirty&&hasContent())saveProject(true);loadDoc(newDoc('Nouveau dessin'));D.pj=pj;D.pjn=pn;S.pj=pj;S.pjn=pn;D.pid=null;saveProject(true);homeClose();pushEdit();toast('Nouveau dessin créé.');}
 function openPlan(id){const p=savedProjects()[id];if(!p)return;if(D.pid!==id&&S.dirty&&hasContent())saveProject(true);if(D.pid!==id){loadDoc(p.doc);D.pid=p.id;}S.pj=pjOf(p);S.pjn=pjNm(p);homeClose();pushEdit();}
