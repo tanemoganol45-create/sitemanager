@@ -434,32 +434,44 @@ function wallSqRow(sel){let h='';if(sel.inc&&wTilt(sel)===null)h+=`<div class="r
 
 /* ---------- V28.8 : Structure (fiches de section de poteau) ---------- */
 function secH(sc){return sc&&sc.h>0?sc.h:(sc&&sc.t==='s'?D.set.footH:D.set.H);}
-function secOf(p){return p.sec?D.sec.find(q=>q.id===p.sec)||null:null;}
+function secKey(p){const l=fsl(p),w=fsw(p);return Math.round(Math.min(l,w)*100)+'x'+Math.round(Math.max(l,w)*100);}
+function secOf(p){if(p.sec){const q=D.sec.find(x=>x.id===p.sec);if(q)return q;}const t=D.foots.includes(p)?'s':'p',k=secKey(p);return D.sec.find(x=>x.ak===k&&x.t===t)||null;}
+function secSync(){let ch=0;
+ [['p',D.posts],['s',D.foots]].forEach(([t,arr])=>{const grp={};arr.forEach(p=>{if(p.sec&&D.sec.some(x=>x.id===p.sec))return;const k=secKey(p);(grp[k]=grp[k]||[]).push(p);});
+  Object.keys(grp).sort((a,b)=>grp[b].length-grp[a].length).forEach(k=>{if(D.sec.some(x=>x.ak===k&&x.t===t))return;const p=grp[k][0];D.sec.push({id:D.nid++,t,n:secNext(t),ak:k,sl:fsl(p),sw:fsw(p),h:null,fer:[]});ch++;});});
+ const nb=D.sec.length;D.sec=D.sec.filter(sc=>{if(!sc.ak||sc.h>0||(sc.fer&&sc.fer.some(f=>f.d>0||f.q>0)))return true;return secArr(sc).some(p=>secOf(p)===sc);});
+ if(ch||D.sec.length!==nb)touch();}
 function secNext(t){const pf=t==='s'?'SM':'S';let i=D.sec.filter(q=>(q.t==='s')===(t==='s')).length+1;while(D.sec.some(q=>q.n===pf+i))i++;return pf+i;}
 const fsl=f=>f.sl||f.s,fsw=f=>f.sw||f.s;
 function secArr(sc){return sc.t==='s'?D.foots:D.posts;}
-function secApply(sc){if(!(sc.sl>0&&sc.sw>0))return;secArr(sc).forEach(p=>{if(p.sec===sc.id){p.sl=sc.sl;p.sw=sc.sw;}});}
-function strStats(){const rows=D.sec.map(sc=>{const ps=secArr(sc).filter(p=>p.sec===sc.id);return{sc,n:ps.length,vol:ps.reduce((a,p)=>a+(p.sl||p.s)*(p.sw||p.s)*secH(sc),0)};});
+function secApply(sc){if(sc.ak||!(sc.sl>0&&sc.sw>0))return;secArr(sc).forEach(p=>{if(p.sec===sc.id){p.sl=sc.sl;p.sw=sc.sw;}});}
+function strStats(){secSync();const rows=D.sec.map(sc=>{const ps=secArr(sc).filter(p=>secOf(p)===sc);return{sc,n:ps.length,vol:ps.reduce((a,p)=>a+(p.sl||p.s)*(p.sw||p.s)*secH(sc),0)};});
  const free=D.posts.filter(p=>!secOf(p)).length,freeF=D.foots.filter(p=>!secOf(p)).length,fer={};
  rows.forEach(r=>(r.sc.fer||[]).forEach(f=>{if(f.d>0&&f.q>0)fer[f.d]=(fer[f.d]||0)+f.q*r.n;}));
  return{rows,free,freeF,fer};}
 const f2=x=>String(Math.round(x*100)/100).replace('.',',');
 function strCard(){const st=strStats(),ks=Object.keys(st.fer).sort((a,b)=>a-b);
- const tb=st.rows.length?`<table>${st.rows.map(r=>`<tr><td><b>${esc(r.sc.n)}</b> × ${r.n}<div class="note">${f2(r.sc.sl*100)}×${f2(r.sc.sw*100)} cm · ${r.sc.t==='s'?'ép.':'h'} ${f2(secH(r.sc))} m${r.sc.h>0?'':' (auto)'}</div></td><td class="r">${fmt(r.vol,2)} m³</td></tr>`).join('')}${st.free?`<tr><td>Poteaux sans section</td><td class="r">${st.free}</td></tr>`:''}${st.freeF?`<tr><td>Semelles sans section</td><td class="r">${st.freeF}</td></tr>`:''}${ks.map(k=>`<tr><td>Fer Ø${k}</td><td class="r"><b>${f2(st.fer[k])}</b> barres</td></tr>`).join('')}</table>`:'<div class="note">Aucune fiche. Crée S1, S2… (poteaux) et SM1, SM2… (semelles) et indique les barres d\'un seul élément : tout se multiplie ensuite par le nombre.</div>';
- return `<div class="card"><h4>Structure · poteaux et semelles</h4>${tb}<button class="btn" style="width:100%;margin-top:8px" data-sa="str-open">Gérer les fiches de section</button></div>`;}
+ const tb=st.rows.length?`<table>${st.rows.map(r=>`<tr><td><b>${esc(r.sc.n)}</b> × ${r.n}<div class="note">${f2(r.sc.sl*100)}×${f2(r.sc.sw*100)} cm · ${r.sc.t==='s'?'ép.':'h'} ${f2(secH(r.sc))} m${r.sc.h>0?'':' (auto)'}</div></td><td class="r">${fmt(r.vol,2)} m³</td></tr>`).join('')}${st.free?`<tr><td>Poteaux sans section</td><td class="r">${st.free}</td></tr>`:''}${st.freeF?`<tr><td>Semelles sans section</td><td class="r">${st.freeF}</td></tr>`:''}${ks.map(k=>`<tr><td>Fer Ø${k}</td><td class="r"><b>${f2(st.fer[k])}</b> barres</td></tr>`).join('')}</table>`:'<div class="note">Aucun poteau ni semelle sur le plan.</div>';
+ return `<div class="card"><h4>Structure · poteaux et semelles</h4>${tb}<button class="btn" style="width:100%;margin-top:8px" data-sa="str-open">Ouvrir l\'inventaire et les fiches</button></div>`;}
 function strSheet(){const st=strStats();
- return `<div class="card"><h4>Fiches de section</h4><div class="note">Une fiche = ce qu'<b>un seul</b> élément de cette section consomme. Écris les barres (fractions permises, chutes et recouvrements déjà inclus dans tes chiffres). La hauteur du poteau suit celle des murs (${f2(D.set.H)} m), l'épaisseur de la semelle suit le réglage des semelles (${f2(D.set.footH)} m), tant que tu ne mets pas une autre valeur. Ensuite, touche un poteau ou une semelle → Section.</div><div class="g2" style="margin-top:8px"><button class="btn pri" data-sa="sec-add" data-t="p">+ Section de poteau</button><button class="btn pri" data-sa="sec-add" data-t="s">+ Section de semelle</button></div></div>`
- +st.rows.map(r=>{const sc=r.sc,sm=sc.t==='s',I=(k,v,w,ex)=>`<input class="inp n" inputmode="decimal" data-sk="${k}" data-sid="${sc.id}" ${ex||''} value="${v}" style="width:${w||64}px">`;
-  return `<div class="card"><div class="sw"><input class="inp" data-sk="n" data-sid="${sc.id}" value="${esc(sc.n)}" style="width:90px;font-weight:700"><span class="note">${sm?'semelle':'poteau'} · ${r.n} · ${fmt(r.vol,2)} m³</span><button class="btn bad sm" data-sa="sec-del" data-id="${sc.id}">✕</button></div>
-  <div class="sw"><span>${sm?'Longueur × largeur (cm)':'Section (cm)'}</span><span>${I('sl',f2(sc.sl*100))} × ${I('sw',f2(sc.sw*100))}</span></div>
+ const dimTxt=sc=>sc.ak?sc.ak.replace('x',' × ')+' cm':f2(sc.sl*100)+' × '+f2(sc.sw*100)+' cm · variante';
+ const card=r=>{const sc=r.sc,sm=sc.t==='s',ok=(sc.fer||[]).some(f=>f.d>0&&f.q>0),I=(k,v,w,ex)=>`<input class="inp n" inputmode="decimal" data-sk="${k}" data-sid="${sc.id}" ${ex||''} value="${v}" style="width:${w||64}px">`;
+  const fer={};(sc.fer||[]).forEach(f=>{if(f.d>0&&f.q>0)fer[f.d]=(fer[f.d]||0)+f.q*r.n;});
+  const tot=r.n>0?`<div class="note" style="margin-top:6px"><b>${r.n} ${sm?'semelle':'poteau'}${r.n>1?(sm?'s':'x'):''}</b> · ${fmt(r.vol,2)} m³${Object.keys(fer).sort((a,b)=>a-b).map(k=>' · Ø'+k+' : <b>'+f2(fer[k])+'</b> barres').join('')}</div>`:'<div class="note" style="margin-top:6px">Aucun élément de ce type sur le plan.</div>';
+  return `<div class="card"><div class="sw"><input class="inp" data-sk="n" data-sid="${sc.id}" value="${esc(sc.n)}" style="width:90px;font-weight:700"><span class="note">${dimTxt(sc)} · <b>${r.n}</b></span>${ok?'':'<span class="note" style="color:#d97706;font-weight:700">à remplir</span>'}${(!sc.ak||r.n===0)?`<button class="btn bad sm" data-sa="sec-del" data-id="${sc.id}">✕</button>`:''}</div>
+  ${sc.ak?'':`<div class="sw"><span>${sm?'Longueur × largeur (cm)':'Section (cm)'}</span><span>${I('sl',f2(sc.sl*100))} × ${I('sw',f2(sc.sw*100))}</span></div>`}
   <div class="sw"><span>${sm?'Épaisseur (m)':'Hauteur (m)'}${sc.h>0?'':' <span class="note">· auto</span>'}</span><span>${I('h',f2(secH(sc)))}${sc.h>0?` <button class="btn sm" data-sa="sec-auto" data-id="${sc.id}">↺ auto</button>`:''}</span></div>
   <div class="note" style="margin-top:6px">Fers pour 1 ${sm?'semelle':'poteau'} :</div>
   ${(sc.fer||[]).map((f,i)=>`<div class="sw"><span>${I('fq',f.q?String(f.q).replace('.',','):'',60,'data-i="'+i+'" placeholder="0"')} barre(s) de Ø ${I('fd',f.d||'',52,'data-i="'+i+'" placeholder="mm"')} mm</span><button class="btn bad sm" data-sa="fer-del" data-id="${sc.id}" data-i="${i}">✕</button></div>`).join('')}
-  <button class="btn sm" data-sa="fer-add" data-id="${sc.id}" style="margin-top:6px">+ Ligne de fer</button></div>`;}).join('')
- +`<div class="card"><div class="sw"><span>Afficher S1, SM1… sur le plan et le PDF</span><button class="chip" data-sa="sec-lbl" aria-pressed="${D.set.secLbl!==false}">${D.set.secLbl!==false?'Oui':'Non'}</button></div></div>`;}
+  <button class="btn sm" data-sa="fer-add" data-id="${sc.id}" style="margin-top:6px">+ Ligne de fer</button>${tot}</div>`;};
+ const grp=t=>{const rs=st.rows.filter(r=>r.sc.t===t).sort((a,b)=>b.n-a.n),n=(t==='s'?D.foots:D.posts).length;
+  return `<div class="note" style="margin:12px 2px 4px;font-weight:700;letter-spacing:.04em">${t==='s'?'SEMELLES':'POTEAUX'} · ${n} sur le plan · ${rs.filter(r=>r.n>0).length} type${rs.filter(r=>r.n>0).length>1?'s':''}</div>`+(rs.length?rs.map(card).join(''):'<div class="card"><div class="note">Aucun'+(t==='s'?'e semelle':' poteau')+' sur le plan.</div></div>');};
+ return `<div class="card"><h4>Inventaire · structure</h4><div class="note">Les poteaux et les semelles du plan sont regroupés <b>automatiquement par dimensions</b>. Pour chaque type, remplis la fiche d'<b>un seul</b> élément (barres de fer, fractions permises, chutes et recouvrements déjà inclus) : le total se calcule seul et va dans les Métrés et la synthèse. Le nom (S1, S2…) est le tien. Hauteur du poteau = hauteur des murs (${f2(D.set.H)} m), épaisseur de semelle = ${f2(D.set.footH)} m, sauf si tu en mets une autre. Pour ferrailler différemment des poteaux de même taille : touche-les sur le plan → Section → Variante.</div></div>`
+  +grp('p')+grp('s')
+  +`<div class="card" style="margin-top:10px"><div class="sw"><span>Afficher S1, SM1… sur le plan et le PDF</span><button class="chip" data-sa="sec-lbl" aria-pressed="${D.set.secLbl!==false}">${D.set.secLbl!==false?'Oui':'Non'}</button></div></div>`;}
 function secTargets(){if(S.sel&&(S.sel.k==='post'||S.sel.k==='foot')){const o=(S.sel.k==='post'?D.posts:D.foots).find(p=>p.id===S.sel.id);return o?[o]:[];}return(S.ms&&S.ms.items||[]).filter(i=>i.k==='post'||i.k==='foot').map(msObj).filter(Boolean);}
-function secPickSheet(){const st=strStats(),t=secTargets(),nF=t.filter(o=>D.foots.includes(o)).length,nP=t.length-nF,rows=st.rows.filter(r=>r.sc.t==='s'?nF>0:nP>0);
- return `<div class="card"><h4>Section pour ${t.length} élément${t.length>1?'s':''}</h4>${rows.length?rows.map(r=>`<button class="btn" style="width:100%;margin-bottom:6px;text-align:left" data-sa="sec-pick" data-id="${r.sc.id}"><b>${esc(r.sc.n)}</b> · ${f2(r.sc.sl*100)}×${f2(r.sc.sw*100)} cm · ${r.sc.t==='s'?'ép.':'h'} ${f2(secH(r.sc))} m · ${r.n} en place</button>`).join(''):'<div class="note">Aucune fiche adaptée pour l\'instant.</div>'}<button class="btn" style="width:100%;margin-bottom:6px" data-sa="sec-pick" data-id="0">Aucune section</button><button class="btn pri" style="width:100%" data-sa="str-open">Gérer / créer les fiches</button></div>`;}
+function secPickSheet(){const st=strStats(),t=secTargets(),nF=t.filter(o=>D.foots.includes(o)).length,nP=t.length-nF,rows=st.rows.filter(r=>!r.sc.ak&&(r.sc.t==='s'?nF>0:nP>0));
+ return `<div class="card"><h4>Fiche pour ${t.length} élément${t.length>1?'s':''}</h4><div class="note" style="margin-bottom:8px">Par défaut, chaque élément suit la fiche de ses dimensions. Une <b>variante</b> sert à ferrailler différemment des éléments de même taille.</div>${rows.map(r=>`<button class="btn" style="width:100%;margin-bottom:6px;text-align:left" data-sa="sec-pick" data-id="${r.sc.id}"><b>${esc(r.sc.n)}</b> · variante ${f2(r.sc.sl*100)}×${f2(r.sc.sw*100)} cm · ${r.n} en place</button>`).join('')}<button class="btn" style="width:100%;margin-bottom:6px" data-sa="sec-pick" data-id="0">Fiche automatique (selon les dimensions)</button><button class="btn pri" style="width:100%;margin-bottom:6px" data-sa="sec-var">+ Créer une variante pour ces éléments</button><button class="btn" style="width:100%" data-sa="str-open">Ouvrir l'inventaire</button></div>`;}
 function secClick(a,b){const id=+b.dataset.id,sc=D.sec.find(q=>q.id===id);
  if(a==='sec-add'){const t=b.dataset.t==='s'?'s':'p',d=t==='s'?(D.set.footS||.8):(D.set.postS||.2);push();D.sec.push({id:D.nid++,t,n:secNext(t),sl:d,sw:d,h:null,fer:[]});touch();refreshSheet();}
  else if(a==='sec-del'&&sc){push();D.posts.concat(D.foots).forEach(p=>{if(p.sec===id)delete p.sec;});D.sec=D.sec.filter(q=>q.id!==id);touch();refreshSheet();draw();}
@@ -467,6 +479,8 @@ function secClick(a,b){const id=+b.dataset.id,sc=D.sec.find(q=>q.id===id);
  else if(a==='fer-add'&&sc){push();(sc.fer=sc.fer||[]).push({d:null,q:null});touch();refreshSheet();}
  else if(a==='fer-del'&&sc){push();sc.fer.splice(+b.dataset.i,1);touch();refreshSheet();}
  else if(a==='sec-lbl'){D.set.secLbl=D.set.secLbl===false;touch();refreshSheet();draw();}
+ else if(a==='sec-var'){const t0=secTargets();if(!t0.length)return;const isF=D.foots.includes(t0[0]),same=t0.filter(p=>D.foots.includes(p)===isF),base=secOf(same[0]);push();
+  const nsc={id:D.nid++,t:isF?'s':'p',n:secNext(isF?'s':'p'),sl:fsl(same[0]),sw:fsw(same[0]),h:base&&base.h>0?base.h:null,fer:base&&base.fer?JSON.parse(JSON.stringify(base.fer)):[]};D.sec.push(nsc);same.forEach(p=>{p.sec=nsc.id;});touch();closeSheet();refresh();toast('Variante '+nsc.n+' créée : remplis sa fiche dans Structure.');}
  else if(a==='str-open'){openSheet('Structure',strSheet);}
  else if(a==='sec-pick'){const t=secTargets();if(!t.length)return;push();let n=0;t.forEach(p=>{const isF=D.foots.includes(p);if(sc){if((sc.t==='s')!==isF)return;p.sec=sc.id;n++;if(sc.sl>0&&sc.sw>0){p.sl=sc.sl;p.sw=sc.sw;}}else{delete p.sec;n++;}});touch();closeSheet();refresh();toast(sc?(n+' élément(s) → '+sc.n):'Section retirée.');}}
 /* ---------- V28.7 : poteau fin ---------- */
@@ -503,7 +517,7 @@ function postAct(a,v){const o=getSel();if(!o||!S.sel||S.sel.k!=='post')return;
 function postDedup(){const keep=[],bad=new Set();D.posts.forEach(p=>{if(keep.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<.05&&Math.abs((q.sl||0)-(p.sl||0))<.03&&Math.abs((q.sw||0)-(p.sw||0))<.03))bad.add(p.id);else keep.push(p);});
  if(!bad.size)return toast('Aucun poteau en double.');push();D.posts=D.posts.filter(p=>!bad.has(p.id));S.sel=null;refresh();toast(bad.size+' poteau(x) en double supprimé(s).');}
 function postRows(sel){const a=Math.round((((sel.a||0)*180/Math.PI)%360+360)%360*100)/100,st=S.pstep||1,ar=(l,v)=>`<button class="btn sm" data-act="pn" data-v="${v}" style="min-width:40px">${l}</button>`;
- return `<div class="row"><label>Section</label><button class="btn sm" data-act="psec">${(secOf(sel)||{n:'Choisir…'}).n}</button></div><div class="row"><label>Angle</label><input class="inp n" inputmode="decimal" data-f="pang" value="${fmt(a,2).replace(/\s/g,'')}"><span>°</span><button class="btn sm" data-act="prot">↻ 90°</button><button class="btn sm" data-act="pal">Suivre le mur</button></div>
+ return `<div class="row"><label>Section</label><button class="btn sm" data-act="psec">${(secSync(),secOf(sel)||{n:'Auto'}).n}</button></div><div class="row"><label>Angle</label><input class="inp n" inputmode="decimal" data-f="pang" value="${fmt(a,2).replace(/\s/g,'')}"><span>°</span><button class="btn sm" data-act="prot">↻ 90°</button><button class="btn sm" data-act="pal">Suivre le mur</button></div>
  <div class="row"><label>À fleur</label><button class="btn sm" data-act="pface">Affleurer</button><button class="btn sm" data-act="pflip">⇄ Autre face</button><button class="btn sm" data-act="pcent">Centrer</button></div>
  <div class="row"><label>Pousser</label>${ar('◀','-1,0')}${ar('▲','0,-1')}${ar('▼','0,1')}${ar('▶','1,0')}${[1,5].map(x=>chip('pstp',x,x+' cm',st===x)).join('')}</div>
  <div class="row"><button class="btn bad sm" data-act="del">Supprimer</button></div>`;}
@@ -894,7 +908,7 @@ function npOpen(title,val,ok,tog){let el=document.getElementById('np');
 
 function axPts(q,m){const sg=Math.sign(q.d)||1;let a=q.A,b=q.B,v=Math.abs(q.d);if(m==='net'){a=[q.A[0]+q.n[0]*sg*q.ho,q.A[1]+q.n[1]*sg*q.ho];b=[q.B[0]-q.n[0]*sg*q.hc,q.B[1]-q.n[1]*sg*q.hc];v=v-q.ho-q.hc;}return{a,b,v,mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
 function axM(){const k=selKey();return S.axSet&&S.axSet.key===k?S.axSet.m:(S.dupKey===k?'axe':'net');}
-const ATELIER_VER='Atelier V29.2 · 3 déc';
+const ATELIER_VER='Atelier V29.3 · 3 déc';
 /* ===== V27 : meubles (vue de dessus, symboles simples) ===== */
 const FR=(x,y,w,h,r,f)=>({t:'R',x,y,w,h,r:r||0,f:f===undefined?1:f}),FE=(x,y,w,h,f)=>({t:'E',x,y,w,h,f:f===undefined?1:f}),FL=(x1,y1,x2,y2)=>({t:'L',x1,y1,x2,y2}),FT=(s,x,y,h)=>({t:'T',s,x,y,h});
 const FB=two=>[FR(0,0,1,1,.03)].concat(two?[FR(.06,.05,.41,.15,.3),FR(.53,.05,.41,.15,.3)]:[FR(.14,.05,.72,.15,.3)],[FL(0,.36,1,.36)]);
@@ -1323,7 +1337,7 @@ function renderTools(){const b=$('#tools');let h='';const TB=(k,l)=>`<button dat
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tool){const tk=b.dataset.tool;if(tk==='furn'&&S.mode==='plan'){S.dupMode=false;openSheet('Meubles et objets',furnSheet);return;}setTool(S.tool===tk&&tk!=='select'&&S.mode==='plan'?'select':tk);}
  else if(b.dataset.act==='strw'){S.dupMode=false;openSheet('Structure',strSheet);}
- else if(b.dataset.act==='stron'){S.strOn=true;if(S.tool!=='select')setTool('select');renderTools();toast('Structure : poteaux, semelles et fiches.');}
+ else if(b.dataset.act==='stron'){S.strOn=true;if(S.tool!=='select')setTool('select');renderTools();openSheet('Structure',strSheet);}
  else if(b.dataset.act==='stroff'){S.strOn=false;if(S.tool==='post'||S.tool==='foot')setTool('select');renderTools();}
  else if(b.dataset.act==='strauto')autoPosts();
  else if(b.dataset.act==='strfauto')autoFoots();
@@ -1446,7 +1460,7 @@ function renderCtx(){const el=$('#ctx');let h='';const sel=getSel(),t=S.tool;
    <div class="row"><button class="btn sm" data-act="mall">Appliquer à tous les meubles</button><button class="btn sm" data-act="mtype">Seulement aux « ${L.n} »</button></div>
    <div class="row"><button class="btn bad sm" data-act="del">Supprimer</button></div>`;}
   else if(k==='post')h+=postRows(sel);
-  else if(k==='foot')h+=`<div class="row"><label>Section</label><button class="btn sm" data-act="psec">${(secOf(sel)||{n:'Choisir…'}).n}</button></div><div class="row"><label>L × l</label><input class="inp n" inputmode="decimal" data-f="fsl" value="${f2(fsl(sel)*100)}"><span>×</span><input class="inp n" inputmode="decimal" data-f="fsw" value="${f2(fsw(sel)*100)}"><span>cm</span></div><div class="row"><label>Semelle</label>${[.6,.8,1,1.2].map(x=>chip('fs',x,Math.round(x*100)+'×'+Math.round(x*100),Math.abs(sel.s-x)<.001)).join('')}<button class="btn bad sm" data-act="del">Supprimer</button></div>`;
+  else if(k==='foot')h+=`<div class="row"><label>Section</label><button class="btn sm" data-act="psec">${(secSync(),secOf(sel)||{n:'Auto'}).n}</button></div><div class="row"><label>L × l</label><input class="inp n" inputmode="decimal" data-f="fsl" value="${f2(fsl(sel)*100)}"><span>×</span><input class="inp n" inputmode="decimal" data-f="fsw" value="${f2(fsw(sel)*100)}"><span>cm</span></div><div class="row"><label>Semelle</label>${[.6,.8,1,1.2].map(x=>chip('fs',x,Math.round(x*100)+'×'+Math.round(x*100),Math.abs(sel.s-x)<.001)).join('')}<button class="btn bad sm" data-act="del">Supprimer</button></div>`;
   else if(k==='room')h+=`<div class="row"><label>Pièce</label><input class="inp" data-f="rname" value="${esc(sel.name)}" style="flex:1;min-width:120px"><b>${sel.area!=null?fmt(sel.area,2)+' m²':'non fermée'}</b></div><div class="row"><button class="btn sm" data-act="rnlist">📋 Choisir un nom</button><button class="btn sm" data-act="rcote">📏 Coter la pièce</button><button class="btn sm" data-act="rcoteall">📏 Coter toutes les pièces</button></div><div class="row"><label>Sens du texte</label><button class="btn sm" data-act="rlr">↻ 90°</button>${chip('rla','1','Sens de la longueur',!!sel.la)}<input class="inp n" inputmode="decimal" data-f="rlrang" value="${Math.round((((sel.lr||0)*180/Math.PI)%360+360)%360)}"><span>°</span></div>${sizeRow('Nom','tn',sel.tn)}${sizeRow('Surface','ta',sel.ta)}${colRow(sel.col)}${fillRow(sel)}${lgRow(sel)}<div class="row"><span class="note">Surface intérieure (sans l'épaisseur des murs).</span><button class="btn bad sm" data-act="del">Supprimer</button></div>`;}
  else if(t==='select')h+='<div class="note">Touche un élément pour le modifier. Glisse sur le vide pour déplacer le plan, pince pour zoomer.</div>';
  else if(t==='wall'||t==='beam'){h+=`<div class="row">`+(t==='wall'?`<label>Épaisseur</label>${THKS.map(x=>chip('thk',x,tl(x),Math.abs(D.set.thk-x)<.001)).join('')}`:`<label>Poutre</label>${[.15,.2,.25,.3].map(x=>chip('bs',x,Math.round(x*100)+' cm',Math.abs(D.set.beamS-x)<.001)).join('')}`)+`</div>
