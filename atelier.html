@@ -920,7 +920,7 @@ function drawShape(g,l,sx,sy,v,K,XL,draft){g.save();const fc=l.pot?(l.fill||'#11
  else g.rect(Math.min(sx(l.x1),sx(l.x2)),Math.min(sy(l.y1),sy(l.y2)),Math.abs(sx(l.x2)-sx(l.x1)),Math.abs(sy(l.y2)-sy(l.y1)));
  if(fc){g.globalAlpha=draft?.5:1;g.fillStyle=fc;g.fill();g.globalAlpha=1;}
  g.strokeStyle=l.col||'#0f172a';g.lineWidth=(l.w||2)*K*XL;const m=Math.max(1,(l.w||2)*.7)*K;g.setLineDash((LS[l.st||'c']||[]).map(x=>x*m));g.stroke();g.setLineDash([]);
- if(l.tx&&!draft){const cx=(sx(l.x1)+sx(l.x2))/2,cy=(sy(l.y1)+sy(l.y2))/2,dm=l.sh==='circle'?Math.hypot(sx(l.x2)-sx(l.x1),sy(l.y2)-sy(l.y1)):Math.min(Math.abs(sx(l.x2)-sx(l.x1)),Math.abs(sy(l.y2)-sy(l.y1)));const fs=Math.max(7*K,Math.min(dm*(l.tx.length>2?.38:.55),60*K));g.fillStyle=(fc&&/^#(0|1)/i.test(fc))?'#fff':(l.col||'#0f172a');g.font='700 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(l.tx,cx,cy+fs*.04);}
+ if(l.tx&&!draft){const cx=(sx(l.x1)+sx(l.x2))/2,cy=(sy(l.y1)+sy(l.y2))/2,dm=l.sh==='circle'?Math.hypot(sx(l.x2)-sx(l.x1),sy(l.y2)-sy(l.y1)):Math.min(Math.abs(sx(l.x2)-sx(l.x1)),Math.abs(sy(l.y2)-sy(l.y1)));const fs=Math.max(7*K,Math.min(dm*(l.tx.length>2?.5:.72)*(l.ts||1),140*K));g.fillStyle=(fc&&/^#(0|1)/i.test(fc))?'#fff':(l.col||'#0f172a');g.font='700 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(l.tx,cx,cy+fs*.04);}
  g.restore();}
 /* ---------- écarts d'axe à axe ---------- */
 function axisInfo(o){const res={neg:null,pos:null};if(!o||o.sh)return res;const L=Math.hypot(o.x2-o.x1,o.y2-o.y1);if(L<.05)return res;
@@ -1013,7 +1013,7 @@ function npOpen(title,val,ok,tog){let el=document.getElementById('np');
 
 function axPts(q,m){const sg=Math.sign(q.d)||1;let a=q.A,b=q.B,v=Math.abs(q.d);if(m==='net'){a=[q.A[0]+q.n[0]*sg*q.ho,q.A[1]+q.n[1]*sg*q.ho];b=[q.B[0]-q.n[0]*sg*q.hc,q.B[1]-q.n[1]*sg*q.hc];v=v-q.ho-q.hc;}return{a,b,v,mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
 function axM(){const k=selKey();return S.axSet&&S.axSet.key===k?S.axSet.m:(S.dupKey===k?'axe':'net');}
-const ATELIER_VER='Atelier V32.0 · 5 déc';
+const ATELIER_VER='Atelier V32.1 · 5 déc';
 /* ===== V27 : meubles (vue de dessus, symboles simples) ===== */
 const FR=(x,y,w,h,r,f)=>({t:'R',x,y,w,h,r:r||0,f:f===undefined?1:f}),FE=(x,y,w,h,f)=>({t:'E',x,y,w,h,f:f===undefined?1:f}),FL=(x1,y1,x2,y2)=>({t:'L',x1,y1,x2,y2}),FT=(s,x,y,h)=>({t:'T',s,x,y,h});
 const FB=two=>[FR(0,0,1,1,.03)].concat(two?[FR(.06,.05,.41,.15,.3),FR(.53,.05,.41,.15,.3)]:[FR(.14,.05,.72,.15,.3)],[FL(0,.36,1,.36)]);
@@ -1527,7 +1527,8 @@ function lineRows(o){const lm=D.set.lang||'libre';const st=o?o.st:D.set.ls,w=o?o
 const SFILLS=[['none','Vide'],['#111827','Noir'],['#94a3b8','Gris'],['#F07A1A','Orange'],['#2563eb','Bleu']];
 function shapeRows(o){const w=Math.abs(o.x2-o.x1),h=Math.abs(o.y2-o.y1),cur=o.fill||'none',f=x=>fmt(x,2).replace(/\s/g,'').replace(',','.');
  return `<div class="row"><label>${o.sh==='circle'?'Cercle':'Rectangle'}</label>${o.sh==='circle'?`<span class="note">Ø</span><input class="inp n" inputmode="decimal" data-f="shd" value="${f(Math.hypot(w,h))}"><span>m</span>`:`<span class="note">larg.</span><input class="inp n" inputmode="decimal" data-f="shw" value="${f(w)}"><span>m</span><span class="note">haut.</span><input class="inp n" inputmode="decimal" data-f="shh" value="${f(h)}"><span>m</span>`}</div>
- <div class="row"><label>Texte</label><input class="inp" data-f="shtx" value="${esc(o.tx||'')}" placeholder="A, B, 1, 2…" maxlength="6" style="width:90px"><span class="note">Le texte se met dans la forme ; en doublant, A devient B, 1 devient 2.</span></div>
+ <div class="row"><label>Texte</label><input class="inp" data-f="shtx" value="${esc(o.tx||'')}" placeholder="A, B, 1, 2…" maxlength="6" style="width:90px"><span class="note">En doublant, A devient B, 1 devient 2.</span></div>
+ <div class="row"><label>Taille du texte</label>${[[.7,'Petit'],[1,'Normal'],[1.4,'Grand'],[1.9,'Très grand'],[2.6,'Énorme']].map(([v,l])=>chip('shts',v,l,(o.ts||1)===v)).join('')}</div>
  <div class="row"><label>Remplissage</label>${SFILLS.map(([v,l])=>chip('sfill',v,l,cur===v)).join('')}</div>
  <div class="row"><button class="chip" data-act="spot" aria-pressed="${!!o.pot}">Poteau (colonne ${o.sh==='circle'?'ronde':'carrée'})</button></div>
  <div class="row"><label>Trait</label>${[[1,'Fin'],[2,'Moyen'],[3,'Épais']].map(([k,l])=>chip('lw',k,l,o.w===k)).join('')}${LCOL.map(x=>`<button class="chip csw" data-act="lc" data-v="${x}" style="background:${x}" aria-label="${x}" aria-pressed="${(o.col||'#0f172a')===x}"></button>`).join('')}</div>
@@ -1616,6 +1617,7 @@ $('#ctx').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
   case 'pstp':S.pstep=+v;renderCtx();break;
   case 'endchain':S.chain=null;refresh();break;
   case 'optype':{const T=(s.k==='door'?DOORS:WINS).find(x=>x.id===v);const G=opGeom(s);if(G&&G.L<T.w+.2)return toast('Mur trop court pour ce type.');chg(()=>{s.type=v;s.w=T.w;s.h=T.h;s.sill=T.s;});break;}
+  case 'shts':chg(()=>{s.ts=+v;});break;
   case 'hinge':chg(()=>s.hinge=s.hinge?0:1);break;case 'side':chg(()=>s.side=s.side?0:1);break;
   case 'fs':chg(()=>{s.s=+v;delete s.sl;delete s.sw;});break;case 'pst':D.set.postS=+v;D.set.postL=null;D.set.postW=null;touch();renderCtx();break;case 'fst':D.set.footS=+v;touch();renderCtx();break;
   case 'pd':S.door=v;renderCtx();break;case 'pw':S.win=v;renderCtx();break;
