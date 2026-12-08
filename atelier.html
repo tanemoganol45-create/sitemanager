@@ -550,6 +550,27 @@ const f2=x=>String(Math.round(x*100)/100).replace('.',',');
 function strCard(){const st=strStats(),ks=Object.keys(st.fer).sort((a,b)=>a-b);
  const tb=st.rows.length?`<table>${st.rows.map(r=>`<tr><td><b>${esc(r.sc.n)}</b> × ${r.n}<div class="note">${f2(r.sc.sl*100)}×${f2(r.sc.sw*100)} cm · ${r.sc.t==='s'?'ép.':'h'} ${f2(secH(r.sc))} m${r.sc.h>0?'':' (auto)'}</div></td><td class="r">${fmt(r.vol,2)} m³</td></tr>`).join('')}${st.free?`<tr><td>Poteaux sans section</td><td class="r">${st.free}</td></tr>`:''}${st.freeF?`<tr><td>Semelles sans section</td><td class="r">${st.freeF}</td></tr>`:''}${ks.map(k=>`<tr><td>Fer Ø${k}</td><td class="r"><b>${f2(st.fer[k])}</b> barres</td></tr>`).join('')}</table>`:'<div class="note">Aucun poteau ni semelle sur le plan.</div>';
  return `<div class="card"><h4>Structure · poteaux, amorces, semelles</h4>${tb}<button class="btn" style="width:100%;margin-top:8px" data-sa="str-open">Ouvrir l\'inventaire et les fiches</button></div>`;}
+function strParts(){const st=strStats(),m=metres();
+ const dimTxt=sc=>sc.ak?sc.ak.replace('x',' × ')+' cm':f2(sc.sl*100)+' × '+f2(sc.sw*100)+' cm · variante';
+ const card=r=>{const sc=r.sc,sm=sc.t==='s',ok=(sc.fer||[]).some(f=>f.d>0&&f.q>0),I=(k,v,w,ex)=>`<input class="inp n" inputmode="decimal" data-sk="${k}" data-sid="${sc.id}" ${ex||''} value="${v}" style="width:${w||64}px">`;
+  const one=sc.t==='s'?'semelle':sc.t==='a'?'amorce':'poteau',fer={};(sc.fer||[]).forEach(f=>{if(f.d>0&&f.q>0)fer[f.d]=(fer[f.d]||0)+f.q*r.n;});
+  const byk=Object.keys(r.by||{});
+  const tot=r.n>0?`<div class="note" style="margin-top:6px"><b>${kn(sc.t,r.n)}</b> · ${fmt(r.vol,2)} m³${Object.keys(fer).sort((a,b)=>a-b).map(k=>' · Ø'+k+' : <b>'+f2(fer[k])+'</b> barres').join('')}${byk.length>1?'<br>'+byk.map(k=>esc(k)+' : '+r.by[k]).join(' · '):''}</div>`:'<div class="note" style="margin-top:6px">Aucun élément de ce type sur le plan.</div>';
+  return `<div class="card"><div class="sw"><input class="inp" data-sk="n" data-sid="${sc.id}" value="${esc(sc.n)}" style="width:90px;font-weight:700"><span class="note">${dimTxt(sc)} · <b>${r.n}</b></span>${ok?'':'<span class="note" style="color:#d97706;font-weight:700">à remplir</span>'}${(!sc.ak||r.n===0)?`<button class="btn bad sm" data-sa="sec-del" data-id="${sc.id}">✕</button>`:''}</div>
+  ${sc.ak?'':`<div class="sw"><span>${sm?'Longueur × largeur (cm)':'Section (cm)'}</span><span>${I('sl',f2(sc.sl*100))} × ${I('sw',f2(sc.sw*100))}</span></div>`}
+  <div class="sw"><span>${sm?'Épaisseur (m)':sc.t==='a'?'Hauteur de l\'amorce (m)':'Hauteur (m)'}${sc.h>0?'':' <span class="note">· auto</span>'}</span><span>${I('h',f2(secH(sc)))}${sc.h>0?` <button class="btn sm" data-sa="sec-auto" data-id="${sc.id}">↺ auto</button>`:''}</span></div>
+  <div class="note" style="margin-top:6px">Fers pour 1 ${one} :</div>
+  ${(sc.fer||[]).map((f,i)=>`<div class="sw"><span>${I('fq',f.q?String(f.q).replace('.',','):'',60,'data-i="'+i+'" placeholder="0"')} barre(s) de Ø ${I('fd',f.d||'',52,'data-i="'+i+'" placeholder="mm"')} mm</span><button class="btn bad sm" data-sa="fer-del" data-id="${sc.id}" data-i="${i}">✕</button></div>`).join('')}
+  <button class="btn sm" data-sa="fer-add" data-id="${sc.id}" style="margin-top:6px">+ Ligne de fer</button>${tot}</div>`;};
+ const TT={p:'POTEAUX',a:'AMORCES',s:'SEMELLES'};
+ const grp=t=>{const rs=st.rows.filter(r=>r.sc.t===t).sort((a,b)=>b.n-a.n),n=rs.reduce((a,r)=>a+r.n,0),nt=rs.filter(r=>r.n>0).length;
+  if(t==='a'&&!rs.length&&!D.lvs.some(l=>l.fd))return '';
+  return `<div class="note" style="margin:12px 2px 4px;font-weight:700;letter-spacing:.04em">${TT[t]} · ${n} sur le plan · ${nt} type${nt>1?'s':''}</div>`+(rs.length?rs.map(card).join(''):'<div class="card"><div class="note">Aucun'+(t==='s'?'e semelle':t==='a'?'e amorce':' poteau')+' sur le plan.</div></div>');};
+ const head=l=>`<div style="display:flex;align-items:center;gap:8px;margin:20px 2px 6px;font-weight:800;letter-spacing:.03em;flex-wrap:wrap"><span style="width:13px;height:13px;border-radius:50%;background:${KCOL[l.k]};display:inline-block"></span>INVENTAIRE · ${esc(lvName(l).toUpperCase())}<span class="note" style="font-weight:500;letter-spacing:0">${KNAME[l.k]}</span></div>`;
+ const beams=l=>{const bs=(m.bmT||[]).filter(b=>b.lid===l.id);return bs.map(b=>`<div class="card"><div class="sw"><b>Poutres de ${b.te} cm</b><span class="note">murs de ${b.te} cm</span></div><div class="sw"><span>Linéaire total</span><b style="font-size:19px">${fmt(b.L,2)} m</b></div><div class="sw"><span>Hauteur (cm) · section ${b.te} × ${b.h||'…'}</span><input class="inp n" inputmode="decimal" data-bk="${b.key}" data-bf="h" value="${b.h||''}" placeholder="haut." style="width:70px"></div><div class="sw"><span>Nom</span><input class="inp" data-bk="${b.key}" data-bf="n" value="${esc(b.nm||'')}" placeholder="ex. PB1" style="width:110px"></div>${b.vol>0?`<div class="note" style="margin-top:6px">Volume <b>${fmt(b.vol,2)} m³</b> · béton ≈ <b>${Math.ceil(b.vol*D.pr.bet)} sacs</b> de ciment</div>`:'<div class="note" style="margin-top:6px;color:#d97706">Écris la hauteur : le volume et le ciment se calculent seuls.</div>'}</div>`).join('')||'<div class="card"><div class="note">Aucun mur sur ce niveau : les murs dessinés ici comptent comme poutres.</div></div>';};
+ const man=l=>`<div class="card"><h4>Saisie manuelle</h4><div class="note">Ce que tu comptes toi-même : ajouté aux totaux, aux Métrés et au PDF.</div><div class="sw"><span>Nombre d'agglos</span><input class="inp n" inputmode="decimal" data-lk="magg" data-lid="${l.id}" value="${l.man.agg||''}" placeholder="0" style="width:90px"></div>${l.man.fer.map((f,i)=>`<div class="sw"><span><input class="inp n" inputmode="decimal" data-lk="mfq" data-lid="${l.id}" data-i="${i}" value="${f.q?String(f.q).replace('.',','):''}" placeholder="0" style="width:64px"> barre(s) de Ø <input class="inp n" inputmode="decimal" data-lk="mfd" data-lid="${l.id}" data-i="${i}" value="${f.d||''}" placeholder="mm" style="width:52px"> mm</span><button class="btn bad sm" data-sa="lv-mfdel" data-id="${l.id}" data-i="${i}">✕</button></div>`).join('')}<button class="btn sm" data-sa="lv-mfadd" data-id="${l.id}" style="margin-top:6px">+ Ligne de fer</button></div>`;
+ const rowsL=(t,l)=>{const nm=lvName(l),rs=st.rows.filter(r=>r.sc.t===t&&(r.by||{})[nm]>0).sort((a,b)=>b.n-a.n);return rs.length?`<div class="note" style="margin:10px 2px 4px;font-weight:700;letter-spacing:.04em">${TT[t]} · ${rs.reduce((a,r)=>a+r.by[nm],0)} sur ce niveau</div>`+rs.map(card).join(''):'';};
+ return{st,m,card,rowsL,man,beams};}
 function strSheet(){const st=strStats(),m=metres();
  const dimTxt=sc=>sc.ak?sc.ak.replace('x',' × ')+' cm':f2(sc.sl*100)+' × '+f2(sc.sw*100)+' cm · variante';
  const card=r=>{const sc=r.sc,sm=sc.t==='s',ok=(sc.fer||[]).some(f=>f.d>0&&f.q>0),I=(k,v,w,ex)=>`<input class="inp n" inputmode="decimal" data-sk="${k}" data-sid="${sc.id}" ${ex||''} value="${v}" style="width:${w||64}px">`;
@@ -592,7 +613,7 @@ function secClick(a,b){const id=+b.dataset.id,sc=D.sec.find(q=>q.id===id);
  else if(a==='sec-lbl'){D.set.secLbl=D.set.secLbl===false;touch();refreshSheet();draw();}
  else if(a==='sec-var'){const t0=secTargets();if(!t0.length)return;const isF=D.foots.includes(t0[0]),same=t0.filter(p=>D.foots.includes(p)===isF),base=secOf(same[0]);push();
   const kt=isF?'s':(lvFd()?'a':'p'),nsc={id:D.nid++,t:kt,n:secNext(kt),sl:fsl(same[0]),sw:fsw(same[0]),h:base&&base.h>0?base.h:null,fer:base&&base.fer?JSON.parse(JSON.stringify(base.fer)):[]};D.sec.push(nsc);same.forEach(p=>{p.sec=nsc.id;});touch();closeSheet();refresh();toast('Variante '+nsc.n+' créée : remplis sa fiche dans Structure.');}
- else if(a==='str-open'){openSheet('Structure',strSheet);}
+ else if(a==='str-open'){S.lotId=D.lc;S.acc='';openSheet('Synthèse · '+lvName(lvCur()),lotSheet);}
  else if(a==='sec-pick'){const t=secTargets();if(!t.length)return;push();let n=0;t.forEach(p=>{const isF=D.foots.includes(p);if(sc){if(sc.t!==(isF?'s':(lvFd()?'a':'p')))return;p.sec=sc.id;n++;if(sc.sl>0&&sc.sw>0){p.sl=sc.sl;p.sw=sc.sw;}}else{delete p.sec;n++;}});touch();closeSheet();refresh();toast(sc?(n+' élément(s) → '+sc.n):'Section retirée.');}}
 /* ---------- V28.7 : poteau fin ---------- */
 function pfr(o,s){return{hx:Math.max(o.sl*s/2,14),hy:Math.max(o.sw*s/2,14)};}
@@ -808,7 +829,7 @@ function drawPlan(g,W,H,v,o){o=o||{};const K=o.k||1,KS=o.k?1:(D.set.fix?1:Math.m
   pill(g,l.sg===0?'Axe du mur':'Face du mur',sx(l.x+l.ux*t0)+(l.ux>=0?50:-50),sy(l.y+l.uy*t0)-18,1,'#a21caf','#fdf4ff');}
  // traits libres
  D.lines.forEach(l=>{if(l.sh){drawShape(g,l,sx,sy,v,K,XL);return;}if(wtLine(l)>0)return;g.save();const seam=(l.st||'c')==='c'&&(l.col==='wall'||!l.col||l.col==='#0f172a')&&(l.w||2)<=2;let X1=l.x1,Y1=l.y1,X2=l.x2,Y2=l.y2;if((l.st||'c')==='c'){const q=trimLine(l);X1=q[0];Y1=q[1];X2=q[2];Y2=q[3];}
-  g.strokeStyle=seam?C.wallO:(l.col==='wall'?C.wall:(l.col||'#0f172a'));const lw=seam?1.3*K*XL:(l.w||2)*K*XL;g.lineWidth=lw;const m=Math.max(1,(l.w||2)*.7)*K;g.setLineDash(LS[l.st||'c'].map(x=>x*m));g.lineCap=(l.st==='p')?'round':(!seam&&l.col==='wall'?'square':'butt');let ax=sx(X1),ay=sy(Y1),bx=sx(X2),by=sy(Y2);if(seam){const L=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/L,uy=(by-ay)/L,h=lw/2;if(X1===l.x1&&Y1===l.y1){ax-=ux*h;ay-=uy*h;}if(X2===l.x2&&Y2===l.y2){bx+=ux*h;by+=uy*h;}}g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();if(l.ar||l.lb)lineMarks(g,ax,ay,bx,by,K,lw,l);g.restore();});
+  g.strokeStyle=seam?C.wallO:(l.col==='wall'?C.wall:(l.col||'#0f172a'));const lw=seam?1.3*K*XL:(l.w||2)*K*XL;g.lineWidth=lw;const m=Math.max(1,(l.w||2)*.7)*K;g.setLineDash(LS[l.st||'c'].map(x=>x*m));g.lineCap=(l.st==='p')?'round':(!seam&&l.col==='wall'?'square':'butt');let ax=sx(X1),ay=sy(Y1),bx=sx(X2),by=sy(Y2);if(seam){const L=Math.hypot(bx-ax,by-ay)||1,ux=(bx-ax)/L,uy=(by-ay)/L,h=lw/2;if(X1===l.x1&&Y1===l.y1){ax-=ux*h;ay-=uy*h;}if(X2===l.x2&&Y2===l.y2){bx+=ux*h;by+=uy*h;}}g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();if(l.ar||l.lb)lineMarks(g,ax,ay,bx,by,K,lw,l,Math.max(.3,KL));g.restore();});
  if(!o.noUi)D.walls.concat(D.lines.filter(l=>l.sh)).forEach(w=>{if(w.lk){g.font='14px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';g.fillText('🔒',sx((w.x1+w.x2)/2)+(w.sh?0:0),sy((w.y1+w.y2)/2)+(w.sh?Math.hypot(w.x2-w.x1,w.y2-w.y1)*v.s/2+10:0));}});
  // cotes
  const arch=!D.set.bub;
@@ -937,7 +958,12 @@ function drawShape(g,l,sx,sy,v,K,XL,draft){g.save();const fc=l.pot?(l.fill||'#11
  if(l.sh==='circle'){g.arc(sx((l.x1+l.x2)/2),sy((l.y1+l.y2)/2),Math.hypot(sx(l.x2)-sx(l.x1),sy(l.y2)-sy(l.y1))/2,0,7);}
  else g.rect(Math.min(sx(l.x1),sx(l.x2)),Math.min(sy(l.y1),sy(l.y2)),Math.abs(sx(l.x2)-sx(l.x1)),Math.abs(sy(l.y2)-sy(l.y1)));
  if(fc){g.globalAlpha=draft?.5:1;g.fillStyle=fc;g.fill();g.globalAlpha=1;}
+ if(l.role&&!draft&&l.sh==='rect'){const x0=Math.min(sx(l.x1),sx(l.x2)),y0=Math.min(sy(l.y1),sy(l.y2)),x1=Math.max(sx(l.x1),sx(l.x2)),y1=Math.max(sy(l.y1),sy(l.y2));g.save();g.clip();g.strokeStyle=l.col||'#0f172a';g.lineWidth=Math.max(.6,.7*K);g.globalAlpha=.7;g.beginPath();
+  if(l.role==='tr'){g.moveTo(x0,y0);g.lineTo(x1,y1);g.moveTo(x1,y0);g.lineTo(x0,y1);}
+  else{const sp=Math.max(4*K,.22*v.s),H=y1-y0;for(let d=sp;d<(x1-x0)+H;d+=sp){g.moveTo(x0+d,y0);g.lineTo(x0+d-H,y1);}}
+  g.stroke();g.restore();}
  g.strokeStyle=l.col||'#0f172a';g.lineWidth=(l.w||2)*K*XL;const m=Math.max(1,(l.w||2)*.7)*K;g.setLineDash((LS[l.st||'c']||[]).map(x=>x*m));g.stroke();g.setLineDash([]);
+ if(l.role&&!l.tx&&!draft&&l.sh==='rect'){const cx=(sx(l.x1)+sx(l.x2))/2,cy=(sy(l.y1)+sy(l.y2))/2,fs=Math.max(3,(D.set.lbs||.14)*v.s*1.1),t=l.role==='tr'?'TRÉMIE':'DALLE PLEINE e='+(l.ep||15);g.font='600 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=fs*.35;g.strokeStyle='#fff';g.strokeText(t,cx,cy);g.fillStyle=l.col||'#0f172a';g.fillText(t,cx,cy);}
  if(l.tx&&!draft){const cx=(sx(l.x1)+sx(l.x2))/2,cy=(sy(l.y1)+sy(l.y2))/2,dm=l.sh==='circle'?Math.hypot(sx(l.x2)-sx(l.x1),sy(l.y2)-sy(l.y1)):Math.min(Math.abs(sx(l.x2)-sx(l.x1)),Math.abs(sy(l.y2)-sy(l.y1)));const fs=Math.max(7*K,Math.min(dm*(l.tx.length>2?.5:.72)*(l.ts||1),140*K));g.fillStyle=(fc&&/^#(0|1)/i.test(fc))?'#fff':(l.col||'#0f172a');g.font='700 '+fs+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(l.tx,cx,cy+fs*.04);}
  g.restore();}
 /* ---------- écarts d'axe à axe ---------- */
@@ -1031,7 +1057,7 @@ function npOpen(title,val,ok,tog){let el=document.getElementById('np');
 
 function axPts(q,m){const sg=Math.sign(q.d)||1;let a=q.A,b=q.B,v=Math.abs(q.d);if(m==='net'){a=[q.A[0]+q.n[0]*sg*q.ho,q.A[1]+q.n[1]*sg*q.ho];b=[q.B[0]-q.n[0]*sg*q.hc,q.B[1]-q.n[1]*sg*q.hc];v=v-q.ho-q.hc;}return{a,b,v,mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
 function axM(){const k=selKey();return S.axSet&&S.axSet.key===k?S.axSet.m:(S.dupKey===k?'axe':'net');}
-const ATELIER_VER='Atelier V33.1 · 7 déc';
+const ATELIER_VER='Atelier V33.3 · 8 déc';
 /* ===== V27 : meubles (vue de dessus, symboles simples) ===== */
 const FR=(x,y,w,h,r,f)=>({t:'R',x,y,w,h,r:r||0,f:f===undefined?1:f}),FE=(x,y,w,h,f)=>({t:'E',x,y,w,h,f:f===undefined?1:f}),FL=(x1,y1,x2,y2)=>({t:'L',x1,y1,x2,y2}),FT=(s,x,y,h)=>({t:'T',s,x,y,h});
 const FB=two=>[FR(0,0,1,1,.03)].concat(two?[FR(.06,.05,.41,.15,.3),FR(.53,.05,.41,.15,.3)]:[FR(.14,.05,.72,.15,.3)],[FL(0,.36,1,.36)]);
@@ -1467,8 +1493,8 @@ function renderTools(){const b=$('#tools');let h='';const TB=(k,l)=>`<button dat
  b.innerHTML=h;}
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tool){const tk=b.dataset.tool;if(tk==='furn'&&S.mode==='plan'){S.dupMode=false;openSheet('Meubles et objets',furnSheet);return;}setTool(S.tool===tk&&tk!=='select'&&S.mode==='plan'?'select':tk);}
- else if(b.dataset.act==='strw'){S.dupMode=false;openSheet('Structure',strSheet);}
- else if(b.dataset.act==='stron'){S.strOn=true;if(S.tool!=='select')setTool('select');renderTools();openSheet('Structure',strSheet);}
+ else if(b.dataset.act==='strw'){S.dupMode=false;S.lotId=D.lc;S.acc='';openSheet('Synthèse · '+lvName(lvCur()),lotSheet);}
+ else if(b.dataset.act==='stron'){S.strOn=true;if(S.tool!=='select')setTool('select');renderTools();}
  else if(b.dataset.act==='stroff'){S.strOn=false;if(S.tool==='post'||S.tool==='foot')setTool('select');renderTools();}
  else if(b.dataset.act==='strauto')autoPosts();
  else if(b.dataset.act==='strfauto')autoFoots();
@@ -1537,11 +1563,11 @@ function rotSel(){const s=getSel();if(!s)return;const k=S.sel.k;push();
  if(k==='wall'||k==='beam'||k==='line'){const mx=(s.x1+s.x2)/2,my=(s.y1+s.y2)/2,hx=(s.x2-s.x1)/2,hy=(s.y2-s.y1)/2;s.x1=mx+hy;s.y1=my-hx;s.x2=mx-hy;s.y2=my+hx;computeRooms();}
  else if(k==='post'||k==='mb')s.a=(s.a||0)+R90;refresh();}
 const LCOL=['#0f172a','#64748b','#2563eb','#dc2626','#15803d','#F07A1A','#7c3aed'];
-function lineMarks(g,ax,ay,bx,by,K,lw,l){const L=Math.hypot(bx-ax,by-ay);if(L<6)return;const ux=(bx-ax)/L,uy=(by-ay)/L,nx=-uy,ny=ux,ar=l.ar|0,s=Math.max(5,lw*2.2)+4*K;
+function lineMarks(g,ax,ay,bx,by,K,lw,l,K2){K2=K2||K;const L=Math.hypot(bx-ax,by-ay);if(L<6)return;const ux=(bx-ax)/L,uy=(by-ay)/L,nx=-uy,ny=ux,ar=l.ar|0,s=Math.max(3,lw*1.6)+4*K2;
  g.save();g.setLineDash([]);g.fillStyle=g.strokeStyle;
- if(ar===1||ar===3){g.beginPath();g.arc(ax,ay,Math.max(3,lw*1.3+2*K),0,7);g.fill();}
+ if(ar===1||ar===3){g.beginPath();g.arc(ax,ay,Math.max(2,lw*1.2+2*K2),0,7);g.fill();}
  if(ar===2||ar===3){g.beginPath();g.moveTo(bx,by);g.lineTo(bx-ux*s*1.7+nx*s*.75,by-uy*s*1.7+ny*s*.75);g.lineTo(bx-ux*s*1.7-nx*s*.75,by-uy*s*1.7-ny*s*.75);g.closePath();g.fill();}
- if(l.lb){let ang=Math.atan2(uy,ux);if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI;g.translate((ax+bx)/2,(ay+by)/2);g.rotate(ang);g.font='700 '+12*K*(D.set.tc||11)/11+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='bottom';g.fillText(l.lb,0,-(lw/2+3*K));}
+ if(l.lb){let ang=Math.atan2(uy,ux);if(ang>Math.PI/2||ang<-Math.PI/2)ang+=Math.PI;g.translate((ax+bx)/2,(ay+by)/2);g.rotate(ang);g.font='700 '+12*K2*(D.set.tc||11)/11+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='bottom';g.fillText(l.lb,0,-(lw/2+3*K2));}
  g.restore();}
 function lineMarkRows(o){return `<div class="row"><label>Début / fin</label>${[[0,'Aucun'],[1,'● début'],[2,'➤ fin'],[3,'● début + ➤ fin']].map(([k,l])=>chip('lar',k,l,(o.ar|0)===k)).join('')}</div>
  <div class="row"><label>Texte</label>${[['','Aucun'],['Monte','Monte'],['Descend','Descend']].map(([k,l])=>chip('llb',k,l,(o.lb||'')===k)).join('')}<button class="chip" data-act="lrev">⇄ Inverser le sens</button></div>
@@ -1554,6 +1580,7 @@ function lineRows(o){const lm=D.set.lang||'libre';const st=o?o.st:D.set.ls,w=o?o
 const SFILLS=[['none','Vide'],['#111827','Noir'],['#94a3b8','Gris'],['#F07A1A','Orange'],['#2563eb','Bleu']];
 function shapeRows(o){const w=Math.abs(o.x2-o.x1),h=Math.abs(o.y2-o.y1),cur=o.fill||'none',f=x=>fmt(x,2).replace(/\s/g,'').replace(',','.');
  return `<div class="row"><label>${o.sh==='circle'?'Cercle':'Rectangle'}</label>${o.sh==='circle'?`<span class="note">Ø</span><input class="inp n" inputmode="decimal" data-f="shd" value="${f(Math.hypot(w,h))}"><span>m</span>`:`<span class="note">larg.</span><input class="inp n" inputmode="decimal" data-f="shw" value="${f(w)}"><span>m</span><span class="note">haut.</span><input class="inp n" inputmode="decimal" data-f="shh" value="${f(h)}"><span>m</span>`}</div>
+ ${o.sh==='rect'?`<div class="row"><label>Rôle</label>${[['n','Normal'],['tr','Trémie'],['dp','Dalle pleine']].map(([k,t])=>chip('shrole',k,t,(o.role||'n')===k)).join('')}${o.role==='dp'?`<span class="note">ép.</span><input class="inp n" inputmode="decimal" data-f="shep" value="${o.ep||15}" style="width:56px"><span>cm</span>`:''}</div>`:''}
  <div class="row"><label>Texte</label><input class="inp" data-f="shtx" value="${esc(o.tx||'')}" placeholder="A, B, 1, 2…" maxlength="6" style="width:90px"><span class="note">En doublant, A devient B, 1 devient 2.</span></div>
  <div class="row"><label>Taille du texte</label>${[[.7,'Petit'],[1,'Normal'],[1.4,'Grand'],[1.9,'Très grand'],[2.6,'Énorme']].map(([v,l])=>chip('shts',v,l,(o.ts||1)===v)).join('')}</div>
  <div class="row"><label>Remplissage</label>${SFILLS.map(([v,l])=>chip('sfill',v,l,cur===v)).join('')}</div>
@@ -1639,18 +1666,20 @@ $('#ctx').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
   case 'pmode':S.pmagOn=v!=='libre';if(v!=='libre')D.set.pmode=v;D.set.postAlign=S.pmagOn;touch();renderCtx();break;
   case 'pdup':postDedup();break;
   case 'psec':openSheet('Section du poteau',secPickSheet);break;
-  case 'strw':openSheet('Structure',strSheet);break;
+  case 'strw':S.lotId=D.lc;S.acc='';openSheet('Synthèse · '+lvName(lvCur()),lotSheet);break;
   case 'pn':case 'pface':case 'pflip':case 'pcent':case 'pal':postAct(a,v);break;
   case 'pstp':S.pstep=+v;renderCtx();break;
   case 'endchain':S.chain=null;refresh();break;
   case 'optype':{const T=(s.k==='door'?DOORS:WINS).find(x=>x.id===v);const G=opGeom(s);if(G&&G.L<T.w+.2)return toast('Mur trop court pour ce type.');chg(()=>{s.type=v;s.w=T.w;s.h=T.h;s.sill=T.s;});break;}
   case 'shts':chg(()=>{s.ts=+v;});break;
+  case 'shrole':chg(()=>{if(v==='n'){delete s.role;}else{s.role=v;if(v==='dp'&&!s.ep)s.ep=15;s.st=v==='tr'?'d':'c';}});break;
   case 'hinge':chg(()=>s.hinge=s.hinge?0:1);break;case 'side':chg(()=>s.side=s.side?0:1);break;
   case 'fs':chg(()=>{s.s=+v;delete s.sl;delete s.sw;});break;case 'pst':D.set.postS=+v;D.set.postL=null;D.set.postW=null;touch();renderCtx();break;case 'fst':D.set.footS=+v;touch();renderCtx();break;
   case 'pd':S.door=v;renderCtx();break;case 'pw':S.win=v;renderCtx();break;
   case 'autoposts':autoPosts();break;case 'autofoots':autoFoots();break;case 'del':delSel();break;
   case 'ptype':chg(()=>s.type=v);break;case 'newptype':S.pinType=v;renderCtx();break;}});
 $('#ctx').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const s=getSel();if(!s)return;const num=()=>parseFloat(String(e.target.value).replace(',','.'));
+ if(f==='shep'&&s.sh){push();const x=parseFloat(String(e.target.value).replace(',','.'));if(x>0)s.ep=x;refresh();return;}
  if(f==='shtx'&&s.sh){push();s.tx=String(e.target.value).trim().slice(0,6);refresh();return;}
  if(f==='axd'){const v=num();if(!setAxisDist(s,e.target.dataset.side,v))renderCtx();return;}
  if((f==='shw'||f==='shh'||f==='shd')&&s.lk){toast('Forme verrouillée 🔒 : déverrouille pour changer la taille.');return renderCtx();}
@@ -1744,6 +1773,7 @@ $('#sh-b').addEventListener('change',e=>{const t=e.target,k=t.dataset.lk;if(!k)r
  else if(k==='n'){l.n=String(t.value).trim()||l.n;}
  else if(k==='H'){const v=parseFloat(String(t.value).replace(',','.'));if(v>0&&v<30){l.H=v;if(l.id===D.lc)D.set.H=v;}}
  touch();lvBar();draw();refreshSheet();});
+$('#sh-b').addEventListener('change',e=>{const t=e.target;if(t.dataset.lvn!=null){const l=lvById(+t.dataset.lvn),n=String(t.value).trim().slice(0,40);if(l&&n){l.n=n;touch();refresh();refreshSheet();}return;}});
 $('#sh-b').addEventListener('change',e=>{const t=e.target,k=t.dataset.pl;if(!k)return;const l=lvById(+t.dataset.lid);if(!l)return;l.pl=l.pl||{rows:[],S:'',e:4};const i=+t.dataset.i,j=+t.dataset.j;
  const val=()=>{const z=String(t.value).trim();if(z==='')return '';const v=parseFloat(z.replace(/\s/g,'').replace(',','.'));return isNaN(v)?'':Math.max(0,v);};
  if(k==='S')l.pl.S=val();else if(k==='e')l.pl.e=val();else{const r=l.pl.rows[i];if(!r)return;if(k==='n')r.n=String(t.value).trim();else if(k==='fd'||k==='fq'){const f=(r.fer||[])[j];if(!f)return;if(k==='fd')f.d=val();else f.q=val();}else r[k]=val();}
@@ -1853,19 +1883,36 @@ function lotInit(l){if(!l.lot||!Array.isArray(l.lot.lines)){const T=LOT_T[l.k||'
   if(aT.length){Ls.forEach(ln=>{if(ln.a==='agg'){const mm=/agglo\s+de\s+(\d+)/i.exec(ln.d||'');const ax=mm&&aT.find(x=>x.te===+mm[1]);if(ax){ln.a='agg'+mm[1];if(ln.pu===350&&ax.pu>0)ln.pu=ax.pu;}}});
    const at=l.lot.at=l.lot.at||{};aT.forEach(x=>{if(Ls.some(ln=>ln.a==='agg'+x.te)||at[x.te])return;at[x.te]=1;let i=Ls.findIndex(ln=>/^agg/.test(ln.a||''));if(i<0)i=Ls.length;Ls.splice(i,0,{d:'Agglo de '+x.te,u:'U',pu:x.pu,a:'agg'+x.te,q:null});});}}
  return l.lot;}
-function plCalc(l){const P=l&&l.pl,R0={v:0,vPl:0,vDa:0,fer:{},nb:0,Lt:0};if(!P)return R0;(P.rows||[]).forEach(r=>{const nb=+r.nb||0,L=+r.L||0,b=(+r.b||0)/100,h=(+r.h||0)/100;R0.nb+=nb;R0.Lt+=nb*L;R0.vPl+=nb*L*b*h;(r.fer||[]).forEach(f=>{if(f.d>0&&f.q>0&&nb>0)R0.fer[f.d]=(R0.fer[f.d]||0)+nb*f.q;});});R0.vDa=(+P.S||0)*(+P.e||0)/100;R0.v=R0.vPl+R0.vDa;return R0;}
+function plCalc(l){const P=l&&l.pl,R0={v:0,vPl:0,vDa:0,fer:{},nb:0,Lt:0};if(!P)return R0;(P.rows||[]).forEach(r=>{const nb=+r.nb||0,L=+r.L||0,b=(+r.b||0)/100,h=(+r.h||0)/100;R0.nb+=nb;R0.Lt+=nb*L;R0.vPl+=nb*L*b*h;(r.fer||[]).forEach(f=>{if(f.d>0&&f.q>0)R0.fer[f.d]=(R0.fer[f.d]||0)+(+f.q);});});R0.vDa=(+P.S||0)*(+P.e||0)/100;R0.v=R0.vPl+R0.vDa;return R0;}
 function lvAuto(l){const pr=D.pr;return withLv(l,()=>{const m=metres1(),K=lvK(),fd=lvFd();let vb=0,Lb=0;const bm=[];Object.keys(m.bm||{}).sort((a,b)=>a-b).forEach(te=>{const key=l.id+'_'+te,e=D.bm[key]||{},Lq=m.bm[te],v=e.h>0?Lq*(te/100)*(e.h/100):0;Lb+=Lq;vb+=v;bm.push({te:+te,L:Lq,h:e.h||null,key,vol:v});});
- const PL=plCalc(l),vol=m.vol+vb+PL.v,agg=m.agg+((l.man&&l.man.agg)||0),sacs=Math.ceil(agg/pr.aggSac)+Math.ceil(vol*pr.bet),fer={},cnt={p:{},s:{}};
+ const PL=plCalc(l),DP=dpCalc(),vol=m.vol+vb+PL.v+DP.v,agg=m.agg+((l.man&&l.man.agg)||0),sacs=Math.ceil(agg/pr.aggSac)+Math.ceil(vol*pr.bet),fer={},cnt={p:{},s:{}};
  const noP=K==='c'||K==='r';
  if(!noP){D.posts.forEach(p=>{const sc=secOf(p,fd?'a':'p');if(sc)(sc.fer||[]).forEach(f=>{if(f.d>0&&f.q>0)fer[f.d]=(fer[f.d]||0)+f.q;});const a=Math.round(Math.min(p.sl,p.sw)*100),b=Math.round(Math.max(p.sl,p.sw)*100),k=a+'×'+b;cnt.p[k]=(cnt.p[k]||0)+1;});
   D.foots.forEach(p=>{const sc=secOf(p,'s');if(sc)(sc.fer||[]).forEach(f=>{if(f.d>0&&f.q>0)fer[f.d]=(fer[f.d]||0)+f.q;});const a=Math.round(Math.min(fsl(p),fsw(p))*100),b=Math.round(Math.max(fsl(p),fsw(p))*100),k=a+'×'+b;cnt.s[k]=(cnt.s[k]||0)+1;});}
  ((l.man&&l.man.fer)||[]).forEach(f=>{if(f.d>0&&f.q>0)fer[f.d]=(fer[f.d]||0)+f.q;});
  Object.keys(PL.fer).forEach(d=>{fer[d]=(fer[d]||0)+PL.fer[d];});
- return{m,K,fd,vol,vb,Lb,bm,agg,sacs,fer,cnt,PL,vP:m.vP+m.vA,vF:m.vF};});}
+ return{m,K,fd,vol,vb,Lb,bm,agg,sacs,fer,cnt,PL,DP,vP:m.vP+m.vA,vF:m.vF};});}
 function lotQ(ln,A){if(ln.q!=null)return ln.q;const a=ln.a;if(a==='cim')return A.sacs;if(a==='agg')return A.agg;if(a&&a.length>3&&a.startsWith('agg')){const e=A.m.aggT.find(x=>x.te===+a.slice(3));return e?e.q:0;}if(a==='rig')return A.Lb;if(a&&a.startsWith('fer'))return Math.ceil(A.fer[+a.slice(3)]||0);return 0;}
 function lotTot(l){lotInit(l);const A=lvAuto(l);return l.lot.lines.reduce((s,ln)=>s+lotQ(ln,A)*(ln.pu||0),0);}
 function recapRows(l){return withLv(l,()=>{const st=strStats(),nm=lvName(l),A=[],S=[];st.rows.forEach(r=>{const n=(r.by||{})[nm];if(!n)return;const sc=r.sc,row={code:sc.n,dim:sc.ak?sc.ak.replace('x','×'):f2(sc.sl*100)+'×'+f2(sc.sw*100),n,h:secH(sc),vol:r.n?r.vol*n/r.n:0};if(sc.t==='s')S.push(row);else if(sc.t==='a')A.push(row);});const o=(a,b)=>String(a.code).localeCompare(String(b.code),'fr',{numeric:true});return{A:A.sort(o),S:S.sort(o)};});}
 function recapBeams(l){return withLv(l,()=>{const A=lvAuto(l),bt=beamTypes();return A.bm.map(b=>{const t=bt.find(x=>x.te===b.te)||{};return{code:t.code||'',sec:b.te+(b.h?' × '+b.h:''),L:b.L,vol:b.vol};});});}
+function lvFoot(){if(!D.walls.length&&!D.lines.some(l=>l.cl))return 0;const b=bounds(true),pad=.6,Wm=b.x1-b.x0+2*pad,Hm=b.y1-b.y0+2*pad,c=Math.max(.02,Math.max(Wm,Hm)/1500),x0=b.x0-pad,y0=b.y0-pad,w=Math.ceil(Wm/c),h=Math.ceil(Hm/c);
+ const oc=document.createElement('canvas');oc.width=w;oc.height=h;const g=oc.getContext('2d',{willReadFrequently:true});g.strokeStyle='#000';g.lineCap='square';
+ D.walls.forEach(wl=>{g.lineWidth=Math.max(wl.t,.05)/c;g.beginPath();g.moveTo((wl.x1-x0)/c,(wl.y1-y0)/c);g.lineTo((wl.x2-x0)/c,(wl.y2-y0)/c);g.stroke();});
+ D.lines.forEach(wl=>{if(!wl.cl)return;g.lineWidth=.05/c;g.beginPath();g.moveTo((wl.x1-x0)/c,(wl.y1-y0)/c);g.lineTo((wl.x2-x0)/c,(wl.y2-y0)/c);g.stroke();});
+ const px=g.getImageData(0,0,w,h).data,ext=new Uint8Array(w*h),st=new Int32Array(w*h);let sp=0;
+ const pu=i=>{if(!ext[i]&&px[i*4+3]<=100){ext[i]=1;st[sp++]=i;}};
+ for(let x=0;x<w;x++){pu(x);pu((h-1)*w+x);}for(let y=0;y<h;y++){pu(y*w);pu(y*w+w-1);}
+ while(sp){const i=st[--sp],x=i%w;if(x>0)pu(i-1);if(x<w-1)pu(i+1);if(i>=w)pu(i-w);if(i<w*(h-1))pu(i+w);}
+ let n=0;for(let i=0;i<w*h;i++)if(!ext[i])n++;return n*c*c;}
+function lvSurf(l){return withLv(l,()=>{const keep=Object.assign({},RC);let net=0,open=0;try{computeRooms();D.rooms.forEach(r=>{if(r.dup)return;if(r.open)open++;else if(r.area!=null)net+=r.area;});}finally{RC=keep;}
+ const emp=lvFoot(),rc=D.lines.filter(q=>q.sh==='rect'&&q.role),tr=rc.filter(q=>q.role==='tr').map(q=>({w:Math.abs(q.x2-q.x1),h:Math.abs(q.y2-q.y1)})),dp=rc.filter(q=>q.role==='dp').map(q=>({w:Math.abs(q.x2-q.x1),h:Math.abs(q.y2-q.y1),ep:q.ep||15}));
+ const trS=tr.reduce((a,q)=>a+q.w*q.h,0),dpS=dp.reduce((a,q)=>a+q.w*q.h,0);return{net,open,emp,tr,dp,trS,dpS,dalle:Math.max(0,emp-trS)};});}
+function dpCalc(){const R0={n:0,S:0,v:0};D.lines.forEach(q=>{if(q.sh==='rect'&&q.role==='dp'){const a=Math.abs(q.x2-q.x1)*Math.abs(q.y2-q.y1);R0.n++;R0.S+=a;R0.v+=a*(q.ep||15)/100;}});return R0;}
+function surfRows(l,SF){const K=l.k||'e',r=[];if(SF.net>0)r.push(['Surface nette des pièces',fmt(SF.net,2)+' m²']);if(SF.net>0&&SF.emp>SF.net)r.push(['Surface des murs',fmt(SF.emp-SF.net,2)+' m²']);r.push(['<b>Surface totale (murs compris)</b>','<b>'+fmt(SF.emp,2)+' m²</b>']);
+ SF.tr.forEach((q,i)=>r.push(['− Trémie '+(i+1)+' ('+fmt(q.w,2)+' × '+fmt(q.h,2)+')','− '+fmt(q.w*q.h,2)+' m²']));
+ if(K==='c'||K==='r'||K==='o'){r.push(['<b>Surface de dalle à couler</b>','<b>'+fmt(SF.dalle,2)+' m²</b>']);if(SF.dp.length)r.push(['dont dalle pleine ('+SF.dp.length+')',fmt(SF.dpS,2)+' m² · '+fmt(SF.dp.reduce((a,q)=>a+q.w*q.h*q.ep/100,0),2)+' m³']);}
+ return r;}
 function recapE(l){return withLv(l,()=>{const A=lvAuto(l),H=D.set.H,g={};D.posts.forEach(p=>{const sc=secOf(p),h=sc?secH(sc):H,a=Math.round(Math.min(p.sl,p.sw)*100),b=Math.round(Math.max(p.sl,p.sw)*100),k=a+'×'+b,e=g[k]||(g[k]={dim:k,n:0,h:0,vol:0});e.n++;e.h=Math.max(e.h,h);e.vol+=p.sl*p.sw*h;});
  return{P:Object.values(g).sort((x,y)=>parseInt(x.dim)-parseInt(y.dim)||x.dim.localeCompare(y.dim)),M:(A.m.aggT||[]).map(x=>({te:x.te,L:x.L,H,net:x.net,q:x.q})),H};});}
 function drawRecapE(g,x,y,w,h){const e=recapE(lvCur());if(!e.P.length&&!e.M.length)return;const NAVY='#1B2A55',bw=(w-90)/2;g.save();g.fillStyle='#fff';g.fillRect(x+1,y,w-2,h-2);g.strokeStyle=NAVY;g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+w,y);g.stroke();
@@ -1893,13 +1940,15 @@ function drawRecapB(g,x,y,w,h){const rows=recapBeams(lvCur());if(!rows.length)re
 function lblCard(){const chip=(k,t)=>`<button class="chip" data-sa="lbl-${k}" aria-pressed="${lblMode()===k}">${t}</button>`;
  return `<div class="card" style="margin-top:10px"><div class="note">Texte à côté de chaque poteau, amorce et semelle (plan et PDF) :</div><div class="sw" style="flex-wrap:wrap;gap:6px;justify-content:flex-start;margin-top:6px">${chip('off','Rien')}${chip('code','Code')}${chip('dim','Section')}${chip('both','Code + section')}</div><div class="note" style="margin-top:8px">Taille des codes (suit le zoom comme les bulles) :</div><div class="sw" style="flex-wrap:wrap;gap:6px;justify-content:flex-start;margin-top:4px">${[[.1,'Très fin'],[.14,'Fin'],[.2,'Moyen'],[.3,'Grand']].map(([k,t])=>`<button class="chip" data-sa="lbs-${k}" aria-pressed="${(D.set.lbs||.14)===k}">${t}</button>`).join('')}<button class="btn sm" data-sa="lb-reset">Replacer les codes</button></div><div class="note">Pour déplacer un code : touche-le et glisse-le.</div><div class="sw"><span>Tableaux récapitulatifs sous les plans (PDF)</span><button class="chip" data-sa="recap-t" aria-pressed="${D.set.recap!==false}">${D.set.recap!==false?'Oui':'Non'}</button></div><div class="sw"><span>Semelles en trait interrompu</span><button class="chip" data-sa="fl-dash" aria-pressed="${!!D.set.footDash}">${D.set.footDash?'Oui':'Non'}</button></div></div>`;}
 function synChooser(){const l=lvCur();return `<div class="card"><button class="btn pri" style="width:100%;margin-bottom:8px" data-sa="syn-gen">Synthèse générale · tous les niveaux</button><button class="btn pri" style="width:100%" data-sa="syn-lvl"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${KCOL[l.k||'e']};margin-right:6px"></span>Ce niveau : ${esc(lvName(l))}</button></div>`+lblCard();}
-function genSheet(){const rows=D.lvs.map(l=>({l,t:lotTot(l)})),tot=rows.reduce((a,r)=>a+r.t,0);
- return `<div class="card"><h4>Devis du projet · par niveau</h4><table>${rows.map(r=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${KCOL[r.l.k||'e']};margin-right:6px"></span><b>${esc(lvName(r.l))}</b><div class="note">${esc((LOT_T[r.l.k||'e']||LOT_T.e).n)}</div></td><td class="r"><b>${F0(r.t)}</b> FCFA<div><button class="btn sm" data-sa="lot-open" data-id="${r.l.id}">Ouvrir</button></div></td></tr>`).join('')}<tr><td><b>TOTAL</b></td><td class="r"><b>${F0(tot)} FCFA</b></td></tr></table></div>`+metresSheet();}
+function genSheet(){const rows=D.lvs.map(l=>({l,t:lotTot(l)})),tot=rows.reduce((a,r)=>a+r.t,0),sfs=D.lvs.map(l=>({l,s:lvSurf(l)}));let tn=0,te=0;sfs.forEach(x=>{if((x.l.k||'e')==='e'){tn+=x.s.net;te+=x.s.emp;}});
+ const sfc=`<div class="card"><h4>Surfaces par niveau</h4><table><tr><td></td><td class="r" style="color:#64748b;font-size:11px">Nette</td><td class="r" style="color:#64748b;font-size:11px">Totale</td><td class="r" style="color:#64748b;font-size:11px">À couler</td></tr>${sfs.map(x=>`<tr><td>${esc(lvName(x.l))}</td><td class="r">${x.s.net>0?fmt(x.s.net,1):'—'}</td><td class="r">${fmt(x.s.emp,1)}</td><td class="r">${['c','r','o'].includes(x.l.k||'e')?fmt(x.s.dalle,1):'—'}</td></tr>`).join('')}<tr><td><b>Total élévations</b></td><td class="r"><b>${fmt(tn,1)}</b></td><td class="r"><b>${fmt(te,1)}</b></td><td></td></tr></table><div class="note">En m². Totale = pièces + murs ; à couler = totale − trémies.</div></div>`;
+ const nvc=`<div class="card"><h4>Niveaux · noms et types</h4><div class="note">Change le nom et le type de chaque niveau ici ; il apparaît ensuite dans le PDF.</div>${D.lvs.map(l=>`<div style="margin-top:8px"><input class="inp" data-lvn="${l.id}" value="${esc(lvName(l))}" style="width:100%;font-weight:700" aria-label="Nom du niveau"><div class="sw" style="flex-wrap:wrap;gap:4px;justify-content:flex-start;margin-top:4px">${['f','e','c','r','o'].map(k=>`<button class="chip" data-sa="lot-k" data-id="${l.id}" data-v="${k}" aria-pressed="${(l.k||'e')===k}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${KCOL[k]};margin-right:4px"></span>${KNAME[k]}</button>`).join('')}<button class="btn sm" data-sa="lot-open" data-id="${l.id}">Ouvrir</button></div></div>`).join('')}</div>`;
+ return nvc+sfc+`<div class="card"><h4>Devis du projet · par niveau</h4><table>${rows.map(r=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${KCOL[r.l.k||'e']};margin-right:6px"></span><b>${esc(lvName(r.l))}</b><div class="note">${esc((LOT_T[r.l.k||'e']||LOT_T.e).n)}</div></td><td class="r"><b>${F0(r.t)}</b> FCFA<div><button class="btn sm" data-sa="lot-open" data-id="${r.l.id}">Ouvrir</button></div></td></tr>`).join('')}<tr><td><b>TOTAL</b></td><td class="r"><b>${F0(tot)} FCFA</b></td></tr></table></div>`+metresSheet();}
 function plBlock(l,A){const P=l.pl||{rows:[],S:'',e:4},PL=A.PL||plCalc(l),num=v=>v===''||v==null?'':String(v).replace('.',','),
  pin=(f,v,w,ph,i,j)=>`<input class="inp n" inputmode="decimal" data-pl="${f}" data-lid="${l.id}"${i!=null?` data-i="${i}"`:''}${j!=null?` data-j="${j}"`:''} value="${num(v)}" placeholder="${ph}" style="width:${w}px">`,
  rows=(P.rows||[]).map((r,i)=>{const v=(+r.nb||0)*(+r.L||0)*((+r.b||0)/100)*((+r.h||0)/100);return `<div class="card" style="padding:8px 10px"><div class="sw" style="gap:6px"><input class="inp" data-pl="n" data-lid="${l.id}" data-i="${i}" value="${esc(r.n||'')}" placeholder="Type (ex. Poutrelle 1)" style="flex:1;min-width:0;font-weight:700"><button class="btn bad sm" data-sa="lot-pdel" data-id="${l.id}" data-i="${i}">✕</button></div>
   <div class="sw" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;margin-top:4px">${pin('nb',r.nb,58,'nombre',i)}<span class="note">poutrelles ×</span>${pin('L',r.L,64,'long. m',i)}<span class="note">m ·</span>${pin('b',r.b,46,'larg.',i)}<span class="note">×</span>${pin('h',r.h,46,'haut.',i)}<span class="note">cm</span></div>
-  ${(r.fer||[]).map((f,j)=>`<div class="sw" style="gap:6px;justify-content:flex-start;margin-top:4px"><span class="note">Fer Ø</span>${pin('fd',f.d,46,'Ø',i,j)}<span class="note">× barres par poutrelle</span>${pin('fq',f.q,56,'qté',i,j)}<button class="btn sm" data-sa="lot-pfdel" data-id="${l.id}" data-i="${i}" data-j="${j}">✕</button></div>`).join('')}
+  ${(r.fer||[]).map((f,j)=>`<div class="sw" style="gap:6px;justify-content:flex-start;margin-top:4px"><span class="note">Fer Ø</span>${pin('fd',f.d,46,'Ø',i,j)}<span class="note">barres (total de ce type)</span>${pin('fq',f.q,56,'qté',i,j)}<button class="btn sm" data-sa="lot-pfdel" data-id="${l.id}" data-i="${i}" data-j="${j}">✕</button></div>`).join('')}
   <div class="sw" style="margin-top:6px"><button class="btn sm" data-sa="lot-pfadd" data-id="${l.id}" data-i="${i}">+ Fer</button><span class="note">${v>0?fmt(v,3)+' m³ de béton':'—'}</span></div></div>`;}).join('');
  return `<div class="card"><h4>POUTRELLES ET DALLE DE COMPRESSION</h4><div class="note">Tu remplis ; l'application calcule le béton, le ciment (sacs) et les barres de fer.</div>${rows}<button class="btn" style="width:100%;margin:6px 0" data-sa="lot-padd" data-id="${l.id}">+ Ajouter un type de poutrelle</button>
   <div class="sw" style="gap:6px;flex-wrap:wrap;justify-content:flex-start"><span>Dalle de compression : surface nette</span>${pin('S',P.S,70,'m²')}<span class="note">m² · épaisseur</span>${pin('e',P.e,46,'cm')}<span class="note">cm</span></div>
@@ -1911,22 +1960,34 @@ function lotSheet(){const l=lvById(S.lotId)||lvCur();lotInit(l);const A=lvAuto(l
  if(Object.keys(A.cnt.p).length)syn.push([A.fd?'Amorces':'Poteaux',list(A.cnt.p)+' · '+fmt(A.vP,2)+' m³']);
  if(Object.keys(A.cnt.s).length)syn.push(['Semelles',list(A.cnt.s)+' · '+fmt(A.vF,2)+' m³']);
  const bmh=A.bm.map(b=>`<div class="sw"><span><b>Poutres ${b.te} cm</b> · ${fmt(b.L,2)} m</span><span>hauteur <input class="inp n" inputmode="decimal" data-bk="${b.key}" data-bf="h" value="${b.h||''}" placeholder="cm" style="width:64px"> cm${b.vol>0?' · '+fmt(b.vol,2)+' m³':''}</span></div><div class="sw"><span>Code de ces poutres</span><input class="inp" data-bk="${b.key}" data-bf="n" value="${esc((D.bm[b.key]||{}).n||'')}" placeholder="auto (PB1…)" style="width:110px"></div>`).join('');
- const plh=(l.k==='c'||l.k==='r')?plBlock(l,A):'';
+ const plh=(l.k==='c'||l.k==='r')?plBlock(l,A):'',SF=lvSurf(l);
+ const bms=A.bm.map(b=>`<div class="sw"><span>Poutres ${b.te} cm</span><span>${fmt(b.L,2)} m${b.vol>0?' · '+fmt(b.vol,2)+' m³':''}</span></div>`).join('');
  const lines=l.lot.lines.map((ln,i)=>{const q=lotQ(ln,A),auto=ln.a&&ln.q==null,I=(k,v,w,ex)=>`<input class="inp${k==='d'||k==='u'?'':' n'}" ${k==='d'||k==='u'?'':'inputmode="decimal"'} data-ll="${k}" data-lid="${l.id}" data-i="${i}" value="${v}" style="width:${w}px" ${ex||''}>`;
   return `<div class="card" style="padding:8px 10px"><div class="sw" style="gap:6px"><input class="inp" data-ll="d" data-lid="${l.id}" data-i="${i}" value="${esc(ln.d)}" style="flex:1;min-width:0;font-weight:700"><button class="btn bad sm" data-sa="lot-del" data-id="${l.id}" data-i="${i}">✕</button></div><div class="sw" style="gap:6px;flex-wrap:wrap;justify-content:flex-start;margin-top:4px">${I('q',q?String(Math.round(q*100)/100).replace('.',','):'',70,'placeholder="qté"')}${I('u',esc(ln.u),48)}<span class="note">×</span>${I('pu',ln.pu?String(ln.pu):'',84,'placeholder="prix"')}<b style="margin-left:auto">${F0(q*(ln.pu||0))}</b></div>${auto?'<div class="note" style="margin-top:2px">quantité calculée par l’application</div>':(ln.a&&ln.q!=null?`<div class="note" style="margin-top:2px">modifiée à la main <button class="btn sm" data-sa="lot-rq" data-id="${l.id}" data-i="${i}">↺ auto</button></div>`:'')}</div>`;}).join('');
  const tot=l.lot.lines.reduce((s,ln)=>s+lotQ(ln,A)*(ln.pu||0),0);
- return `<div class="card"><div class="sw"><b style="font-size:16px">${esc(lvName(l))}</b></div><div class="note" style="margin-top:4px">Type de ce niveau :</div><div class="sw" style="flex-wrap:wrap;gap:6px;justify-content:flex-start;margin-top:4px">${['f','e','c','r','o'].map(k=>`<button class="chip" data-sa="lot-k" data-id="${l.id}" data-v="${k}" aria-pressed="${(l.k||'e')===k}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${KCOL[k]};margin-right:5px"></span>${KNAME[k]}</button>`).join('')}</div>
-  <div class="note" style="margin-top:6px"><b>Synthèse du niveau</b></div>${syn.map(r=>`<div class="sw"><span>${r[0]}</span><span style="text-align:right">${r[1]}</span></div>`).join('')}${bmh}
+ const SP=strParts(),K0=l.k||'e',op=S.acc||'';
+ const acc=(key,title,sub,body)=>`<div class="card" style="padding:0"><button class="btn" data-sa="lot-acc" data-v="${key}" style="width:100%;display:flex;justify-content:space-between;align-items:center;border:0;background:none;padding:12px 14px;font-weight:700;text-align:left"><span>${title}${sub?' <span class="note" style="font-weight:500">· '+sub+'</span>':''}</span><span>${op===key?'▾':'▸'}</span></button>${op===key?'<div style="padding:0 12px 12px">'+body+'</div>':''}</div>`;
+ let accs='';
+ if(K0==='e'){const t=SP.rowsL('p',l);accs+=acc('p','Poteaux',Object.keys(A.cnt.p).length?F0(Object.values(A.cnt.p).reduce((a,b)=>a+b,0))+' sur ce niveau':'',t||'<div class="note">Aucun poteau sur ce niveau.</div>');}
+ if(K0==='f'){const t=SP.rowsL('a',l)+SP.rowsL('s',l);accs+=acc('p','Amorces et semelles','',t||'<div class="note">Aucune amorce ni semelle sur ce niveau.</div>');}
+ if(K0==='o'){const t=SP.rowsL('p',l);if(t)accs+=acc('p','Poteaux','',t);}
+ if(A.bm.length)accs+=acc('b','Poutres',A.bm.length+' type'+(A.bm.length>1?'s':''),bmh);
+ if(plh)accs+=acc('pl','Poutrelles et dalle de compression','',plh);
+ accs+=acc('m','Saisie manuelle (agglos, fer)','',SP.man(l));
+ accs+=acc('lot',esc(T.n),F0(tot)+' FCFA',`<div class="card"><h4>${esc(T.n)} · ${esc(lvName(l))}</h4><div class="note">Remplis ce que l'application ne calcule pas ; écris une quantité pour remplacer le calcul automatique.</div></div>${lines}
+  <button class="btn" style="width:100%;margin:6px 0" data-sa="lot-add" data-id="${l.id}">+ Ajouter une ligne</button>${(l.lot.del&&l.lot.del.length)?`<div class="card"><div class="note">Lignes supprimées : touche pour les remettre.</div><div class="sw" style="flex-wrap:wrap;gap:6px;justify-content:flex-start;margin-top:6px">${l.lot.del.map((d,i)=>`<button class="chip" data-sa="lot-undel" data-id="${l.id}" data-i="${i}">↺ ${esc(d.d)}</button>`).join('')}</div></div>`:''}`);
+ return `<div class="card"><div class="sw"><input class="inp" data-lvn="${l.id}" value="${esc(lvName(l))}" style="flex:1;min-width:0;font-weight:700;font-size:16px" aria-label="Nom du niveau"></div><div class="note" style="margin-top:4px">Type de ce niveau :</div><div class="sw" style="flex-wrap:wrap;gap:6px;justify-content:flex-start;margin-top:4px">${['f','e','c','r','o'].map(k=>`<button class="chip" data-sa="lot-k" data-id="${l.id}" data-v="${k}" aria-pressed="${(l.k||'e')===k}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${KCOL[k]};margin-right:5px"></span>${KNAME[k]}</button>`).join('')}</div>
+  <div class="note" style="margin-top:6px"><b>Surfaces</b></div>${surfRows(l,SF).map(r=>`<div class="sw"><span>${r[0]}</span><span style="text-align:right">${r[1]}</span></div>`).join('')}${SF.open?`<div class="note">${SF.open} pièce(s) non fermée(s) : surface non comptée.</div>`:''}
+  <div class="note" style="margin-top:6px"><b>Synthèse du niveau</b></div>${syn.map(r=>`<div class="sw"><span>${r[0]}</span><span style="text-align:right">${r[1]}</span></div>`).join('')}${bms}
   <div class="sw"><span><b>Béton total</b></span><span><b>${fmt(A.vol,2)} m³</b> · ≈ ${Math.ceil(A.vol*pr.bet)} sacs</span></div>${A.agg?`<div class="sw"><span>Agglos (total)</span><b>${F0(A.agg)}</b></div>`:''}${Object.keys(A.fer).sort((a,b)=>a-b).map(k=>`<div class="sw"><span>Fer Ø${k}</span><b>${f2(A.fer[k])} barres</b></div>`).join('')}</div>
-  ${plh}
-  <div class="card"><h4>${esc(T.n)} · ${esc(lvName(l))}</h4><div class="note">Remplis ce que l'application ne calcule pas ; écris une quantité pour remplacer le calcul automatique.</div></div>${lines}
-  <button class="btn" style="width:100%;margin:6px 0" data-sa="lot-add" data-id="${l.id}">+ Ajouter une ligne</button>${(l.lot.del&&l.lot.del.length)?`<div class="card"><div class="note">Lignes supprimées : touche pour les remettre.</div><div class="sw" style="flex-wrap:wrap;gap:6px;justify-content:flex-start;margin-top:6px">${l.lot.del.map((d,i)=>`<button class="chip" data-sa="lot-undel" data-id="${l.id}" data-i="${i}">↺ ${esc(d.d)}</button>`).join('')}</div></div>`:''}
+  ${accs}
   <div class="card"><div class="sw"><b>SOUS-TOTAL</b><b style="font-size:18px">${F0(tot)} FCFA</b></div></div>
   <div class="sw" style="gap:6px"><button class="btn sm" data-sa="syn-gen">← Synthèse générale</button><button class="btn sm" data-sa="lot-fill" data-id="${l.id}">Remettre les lignes manquantes</button><button class="btn sm" data-sa="lot-reset" data-id="${l.id}">Tout remettre à zéro</button></div>`;}
 function lotClick(a,b){const l=lvById(+b.dataset.id);
+ if(a==='lot-acc'){S.acc=S.acc===b.dataset.v?'':b.dataset.v;refreshSheet();return;}
  if(a==='syn-gen'){openSheet('Synthèse générale',genSheet);return;}
- if(a==='syn-lvl'){S.lotId=D.lc;openSheet('Synthèse · '+lvName(lvCur()),lotSheet);return;}
- if(a==='lot-open'&&l){S.lotId=l.id;openSheet('Synthèse · '+lvName(l),lotSheet);return;}
+ if(a==='syn-lvl'){S.lotId=D.lc;S.acc='';openSheet('Synthèse · '+lvName(lvCur()),lotSheet);return;}
+ if(a==='lot-open'&&l){S.lotId=l.id;S.acc='';openSheet('Synthèse · '+lvName(l),lotSheet);return;}
  if(a==='lot-k'&&l){l.k=b.dataset.v;l.kx=1;l.fd=l.k==='f';l.gh=l.k==='f'?'a':'b';if(l.lot&&l.lot.lines.every(x=>x.q==null))l.lot=null;lotInit(l);touch();refreshSheet();if(l.id===D.lc)draw();return;}
  if(!l||!l.lot)return;
  if(a==='lot-add'){l.lot.lines.push({d:'Nouvelle ligne',u:'U',pu:0,a:'',q:null});}
@@ -1946,7 +2007,7 @@ function metresSheet(){const m=metres(),pr=D.pr;
  <div class="card"><h4>Murs</h4><table><tr><td>Longueur totale</td><td class="r"><b>${fmt(m.L,2)} m</b> (${m.n} murs)</td></tr><tr><td>Surface brute (hauteur ${fmt(m.H,2)} m)</td><td class="r">${fmt(m.brut,1)} m²</td></tr><tr><td>Portes ${m.doors} · fenêtres ${m.wins} (à déduire)</td><td class="r">− ${fmt(m.ded,1)} m²</td></tr><tr><td>Surface nette à maçonner</td><td class="r"><b>${fmt(m.net,1)} m²</b></td></tr></table></div>
  ${m.many?`<div class="card"><h4>Par niveau</h4><table>${m.lvs.map(x=>`<tr><td><b>${esc(x.n)}</b><div class="note">h ${fmt(x.H,2)} m${x.k!=='e'?' · '+KNAME[x.k].toLowerCase():''}</div></td><td class="r">${x.k==='e'?fmt(x.m.L,1)+' m · '+fmt(x.m.net,1)+' m²':fmt(x.m.L,1)+' m de poutres'}<div class="note">${x.m.np+x.m.na} poteau(x)/amorce(s)</div></td></tr>`).join('')}</table></div>`:''}${m.bmT.length?`<div class="card"><h4>Poutres · linéaire</h4><table>${m.bmT.map(b=>`<tr><td><b>${esc(b.nm||('Poutres '+b.te))}</b> · ${b.te}${b.h?' × '+b.h:''} cm<div class="note">${KNAME[b.k]}</div></td><td class="r"><b>${fmt(b.L,2)} m</b></td></tr>`).join('')}</table></div>`:''}${lgCard()}<div class="card"><h4>Pièces (surface intérieure)</h4>${m.rooms.length?`<table>${m.rooms.map(r=>`<tr><td>${esc(r.name)}</td><td class="r">${fmt(r.area,2)} m²</td></tr>`).join('')}<tr><td><b>Total pièces</b></td><td class="r"><b>${fmt(m.sRooms,2)} m²</b></td></tr></table>`:'<div class="note">Aucune pièce. Outil « Pièce » : touche l\'intérieur d\'un contour fermé.</div>'}${D.rooms.some(r=>r.open)?'<div class="note" style="color:#d97706">⚠ Une pièce n\'est pas fermée.</div>':''}<div class="note">Emprise des murs (rectangle englobant) : ${fmt(m.emprise,1)} m²</div></div>
  <div class="card"><h4>Poteaux · semelles · poutres</h4><table><tr><td>Poteaux</td><td class="r">${m.np} · ${fmt(m.vP,2)} m³</td></tr>${m.na?`<tr><td>Amorces</td><td class="r">${m.na} · ${fmt(m.vA,2)} m³</td></tr>`:''}<tr><td>Semelles</td><td class="r">${m.nf} · ${fmt(m.vF,2)} m³</td></tr><tr><td>Poutres</td><td class="r">${fmt(m.Lb,1)} m · ${fmt(m.vB,2)} m³</td></tr></table></div>
- ${strCard()}<div class="card"><h4>Estimation en FCFA</h4><table><tr><th>Poste</th><th class="r">Qté</th><th class="r">Prix</th><th class="r">Montant</th></tr>
+ <div class="card"><h4>Estimation en FCFA</h4><table><tr><th>Poste</th><th class="r">Qté</th><th class="r">Prix</th><th class="r">Montant</th></tr>
   ${m.aggT.map(a=>line('Agglos '+a.te+' cm',F0(a.q),'',F0(a.pu),F0(a.q*a.pu))).join('')||line('Agglos',F0(m.agg),'',F0(pr.agglo),F0(m.c.agg))}
   ${m.aggMan?line('Agglos saisis (fondation)',F0(m.aggMan),'',F0(pr.agglo),F0(m.aggMan*pr.agglo)):''}
   ${line('Sacs de ciment (pose '+m.sacsPose+' + béton '+m.sacsBet+')',m.sacsPose+m.sacsBet,'',F0(pr.sac),F0(m.c.sac))}
