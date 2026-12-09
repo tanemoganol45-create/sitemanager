@@ -166,10 +166,10 @@ function i3db(){return new Promise((res,rej)=>{try{const q=indexedDB.open('a2d_i
 async function i3load(){const keep=I3.pid===D.pid?I3.rec:null;try{const db=await i3db(),r=await new Promise((res,rej)=>{const q=db.transaction('r').objectStore('r').get(D.pid);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});I3.rec=(r&&r.items)?r:(keep||{items:[],order:[]});}catch(e){I3.rec=keep||{items:[],order:[]};}I3.pid=D.pid;}
 async function i3save(){try{const db=await i3db();await new Promise((res,rej)=>{const q=db.transaction('r','readwrite').objectStore('r').put(I3.rec,D.pid);q.onsuccess=()=>res();q.onerror=()=>rej(q.error);});}catch(e){toast('Images non gardées sur cet appareil (elles restent le temps de la session).');}}
 function hasDv(){try{return D.lvs.some(l=>lotTot(l)>0);}catch(e){return false;}}
-function pvKeys(){return(D.lvs.length>1?D.lvs.map(l=>'pl'+l.id):['plan']).concat(['syn'],hasDv()?['dv']:[],I3.rec.items.map(x=>'i:'+x.id));}
+function pvKeys(){return(D.lvs.length>1?D.lvs.map(l=>'pl'+l.id):['plan']).concat(['syn','mat'],hasDv()?['dv']:[],I3.rec.items.map(x=>'i:'+x.id));}
 function i3ord(){const r=I3.rec,keys=pvKeys();let o=(r.order||[]).filter(k=>keys.includes(k));const miss=keys.filter(k=>!o.includes(k)),isP=k=>k==='plan'||/^pl\d+$/.test(k);o=miss.filter(isP).concat(o,miss.filter(k=>!isP(k)));r.order=o;return o;}
-function pvPages(){const r=I3.rec,nl=D.lvs.length;return i3ord().map(k=>({k,idx:k==='plan'?0:/^pl\d+$/.test(k)?Math.max(0,D.lvs.findIndex(l=>'pl'+l.id===k)):k==='syn'?nl:k==='dv'?nl+1:nl+1+(hasDv()?1:0)+r.items.findIndex(x=>'i:'+x.id===k),it:k[0]==='i'?r.items.find(x=>'i:'+x.id===k):null}));}
-function pvNm(p){if(/^pl\d+$/.test(p.k)){const l=D.lvs.find(x=>'pl'+x.id===p.k);return 'Plan — '+(l?lvName(l):'niveau');}return p.k==='plan'?'Plan':p.k==='syn'?'Synthèse':p.k==='dv'?'Devis':(p.it&&p.it.t)||'Vue 3D';}
+function pvPages(){const r=I3.rec,nl=D.lvs.length;return i3ord().map(k=>({k,idx:k==='plan'?0:/^pl\d+$/.test(k)?Math.max(0,D.lvs.findIndex(l=>'pl'+l.id===k)):k==='syn'?nl:k==='mat'?nl+1:k==='dv'?nl+2:nl+2+(hasDv()?1:0)+r.items.findIndex(x=>'i:'+x.id===k),it:k[0]==='i'?r.items.find(x=>'i:'+x.id===k):null}));}
+function pvNm(p){if(/^pl\d+$/.test(p.k)){const l=D.lvs.find(x=>'pl'+x.id===p.k);return 'Plan — '+(l?lvName(l):'niveau');}return p.k==='plan'?'Plan':p.k==='syn'?'Synthèse':p.k==='mat'?'Matériaux':p.k==='dv'?'Devis':(p.it&&p.it.t)||'Vue 3D';}
 function loadImgUrl(u){return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src=u;});}
 function b64bytes(d){const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 async function i3add(files){for(const f of files){try{const u=URL.createObjectURL(f),im=await loadImgUrl(u);URL.revokeObjectURL(u);if(!im)throw 0;const sc=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',.9);c.width=c.height=0;const n=I3.rec.items.length;I3.rec.items.push({id:'i'+Date.now().toString(36)+n,t:I3T[n]||('Vue 3D '+(n+1)),d});}catch(er){toast('Image illisible : '+(f&&f.name||''));}}
@@ -412,7 +412,7 @@ async function pvOpen(){if(S.mode!=='plan')return toast('L\'aperçu PDF est pour
 function pvClose(fromPop){PV.open=false;PV.again=false;const e=document.getElementById('pv');if(e)e.hidden=true;PV.urls=[];if(!fromPop&&PV.pushed){PV.skip=true;try{history.back();}catch(_){PV.skip=false;}}PV.pushed=false;}
 async function pvExport(dl){const pg=pvPages().filter(p=>PV.sel[p.k]!==false);if(!pg.length)return toast('Choisis au moins une page.');toast('Préparation du PDF…');
  const idx=pg.map(p=>p.idx),base=(D.name||'plan').replace(/[^\w\-]+/g,'_'),onlyPS=pg.every(p=>!p.it),
-  nm=base+(onlyPS?(pg.length===1?(pg[0].k==='syn'?'-synthese':'-plan'):(pg.some(p=>p.k==='syn')?'-plan-synthese':'-plans')):pg.length===1?'-'+pvNm(pg[0]).replace(/[^\w\-]+/g,'_'):'-dossier')+'.pdf';let blob;
+  nm=base+(onlyPS?(pg.length===1?(pg[0].k==='syn'?'-synthese':pg[0].k==='mat'?'-materiaux':'-plan'):(pg.some(p=>p.k==='syn'||p.k==='mat')?'-plan-synthese':'-plans')):pg.length===1?'-'+pvNm(pg[0]).replace(/[^\w\-]+/g,'_'):'-dossier')+'.pdf';let blob;
  try{const doc=await renderSheet(true);doc.pages=idx.map(i=>doc.pages[i]);doc.imgs=doc.imgs.filter(im=>doc.pages.some(p=>p.im.has(im)));blob=await pdfFinish(doc);}catch(er){console.error(er);toast('PDF vectoriel indisponible : export en image (moins net).');const cs=await renderSheet(false);blob=jpegPdf(idx.map(i=>cs[i]));}
  FORCE_DL=!!dl;try{await saveFile(nm,blob);}finally{FORCE_DL=false;}}
 function lgList(){const rs=D.rooms.filter(r=>!r.dup&&r.area!=null&&!r.open),map=new Map(),none={name:'Parties communes / sans couleur',color:null,n:0,area:0};
@@ -1057,7 +1057,7 @@ function npOpen(title,val,ok,tog){let el=document.getElementById('np');
 
 function axPts(q,m){const sg=Math.sign(q.d)||1;let a=q.A,b=q.B,v=Math.abs(q.d);if(m==='net'){a=[q.A[0]+q.n[0]*sg*q.ho,q.A[1]+q.n[1]*sg*q.ho];b=[q.B[0]-q.n[0]*sg*q.hc,q.B[1]-q.n[1]*sg*q.hc];v=v-q.ho-q.hc;}return{a,b,v,mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
 function axM(){const k=selKey();return S.axSet&&S.axSet.key===k?S.axSet.m:(S.dupKey===k?'axe':'net');}
-const ATELIER_VER='Atelier V33.4 · 8 déc';
+const ATELIER_VER='Atelier V33.5 · 9 déc';
 /* ===== V27 : meubles (vue de dessus, symboles simples) ===== */
 const FR=(x,y,w,h,r,f)=>({t:'R',x,y,w,h,r:r||0,f:f===undefined?1:f}),FE=(x,y,w,h,f)=>({t:'E',x,y,w,h,f:f===undefined?1:f}),FL=(x1,y1,x2,y2)=>({t:'L',x1,y1,x2,y2}),FT=(s,x,y,h)=>({t:'T',s,x,y,h});
 const FB=two=>[FR(0,0,1,1,.03)].concat(two?[FR(.06,.05,.41,.15,.3),FR(.53,.05,.41,.15,.3)]:[FR(.14,.05,.72,.15,.3)],[FL(0,.36,1,.36)]);
@@ -1844,11 +1844,13 @@ $('#sh-b').addEventListener('change',e=>{const t=e.target,k=t.dataset.sk;if(!k)r
 $('#f-json').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{importAny(JSON.parse(r.result));}catch(_){toast('Fichier non reconnu.');}};r.readAsText(f);};
 
 /* ---------- métrés et coût ---------- */
+function aggSacOf(te){const v=+D.pr['aggSac'+te];if(v>0)return v;return te<=12?100:te<=15?80:50;}
+function poseSacs(aggT,agg){const T=aggT||[],q=T.reduce((a,x)=>a+x.q,0);return Math.ceil(T.reduce((a,x)=>a+x.q/aggSacOf(x.te),0)+Math.max(0,(agg||0)-q)/aggSacOf(15));}
 function metres1(){const K=lvK(),bm0=K!=='e',L=D.walls.reduce((s,w)=>s+wlen(w),0),H=D.set.H,pr=D.pr;
  const ded=bm0?0:D.ops.reduce((s,o)=>s+o.w*o.h,0),brut=bm0?0:L*H,net=Math.max(0,brut-ded);const bm={};if(bm0)D.walls.forEach(w=>{const te=Math.round(w.t*100);bm[te]=(bm[te]||0)+wlen(w);});const PS=(K==='c'||K==='r')?[]:D.posts,FS=(K==='c'||K==='r')?[]:D.foots;
  const byT={},byL={};if(!bm0)D.walls.forEach(w=>{const te=Math.round((w.ec>0?w.ec:w.t)*100),dd=D.ops.filter(o=>o.wid===w.id).reduce((s,o)=>s+o.w*o.h,0);byT[te]=(byT[te]||0)+Math.max(0,wlen(w)*H-dd);byL[te]=(byL[te]||0)+wlen(w);});
  const aggT=Object.keys(byT).map(Number).sort((a,b)=>a-b).map(te=>({te,net:byT[te],L:byL[te],q:Math.ceil(byT[te]*pr.aggM2),pu:(pr['agg'+te]>0?pr['agg'+te]:pr.agglo)}));
- const agg=aggT.length?aggT.reduce((s,a)=>s+a.q,0):Math.ceil(net*pr.aggM2),sacsPose=Math.ceil(agg/pr.aggSac);
+ const agg=aggT.length?aggT.reduce((s,a)=>s+a.q,0):Math.ceil(net*pr.aggM2),sacsPose=poseSacs(aggT,agg);
  const vP=PS.reduce((s,p)=>{const sc=secOf(p);return s+p.sw*p.sl*(sc?secH(sc):H);},0),vF=FS.reduce((s,f)=>{const sc=secOf(f);return s+fsl(f)*fsw(f)*(sc?secH(sc):D.set.footH);},0),Lb=D.beams.reduce((s,b)=>s+wlen(b),0),vB=D.beams.reduce((s,b)=>s+wlen(b)*b.s*b.s,0);
  const vol=vP+vF+vB,sacsBet=Math.ceil(vol*pr.bet),ferTot=0,barres=PS.length*pr.barresPost;
  const rooms=K!=='e'?[]:D.rooms.filter(r=>!r.dup&&r.area!=null),sRooms=rooms.reduce((s,r)=>s+r.area,0);
@@ -1860,7 +1862,7 @@ function metres(){lvSync();const pr=D.pr,ms=D.lvs.map(l=>withLv(l,()=>({l,m:metr
  const by={};ms.forEach(x=>x.m.aggT.forEach(a=>{const b=by[a.te]||(by[a.te]={te:a.te,net:0,pu:a.pu});b.net+=a.net;}));
  const aggT=Object.values(by).sort((a,b)=>a.te-b.te).map(a=>({te:a.te,net:a.net,q:Math.ceil(a.net*pr.aggM2),pu:a.pu}));
  const aggMan=D.lvs.reduce((a,l)=>a+((l.man&&l.man.agg)>0?l.man.agg:0),0);
- const L=S0('L'),ded=S0('ded'),brut=S0('brut'),net=S0('net'),agg=(aggT.length?aggT.reduce((a,x)=>a+x.q,0):Math.ceil(net*pr.aggM2))+aggMan,sacsPose=Math.ceil(agg/pr.aggSac);
+ const L=S0('L'),ded=S0('ded'),brut=S0('brut'),net=S0('net'),agg=(aggT.length?aggT.reduce((a,x)=>a+x.q,0):Math.ceil(net*pr.aggM2))+aggMan,sacsPose=poseSacs(aggT,agg);
  const bmT=[];ms.forEach(x=>Object.keys(x.m.bm||{}).forEach(te=>{const key=x.l.id+'_'+te,e=D.bm[key]||{},h=e.h||null,Lq=x.m.bm[te];bmT.push({k:x.l.k,lid:x.l.id,ln:lvName(x.l),te:+te,L:Lq,key,h,nm:e.n||'',vol:h?Lq*(+te/100)*(h/100):0});}));
  bmT.sort((a,b)=>a.te-b.te);const vBm=bmT.reduce((a,b)=>a+b.vol,0);
  const vP=S0('vP'),vA=S0('vA'),vF=S0('vF'),vB=S0('vB')+vBm,Lb=S0('Lb'),vol=vP+vA+vF+vB,sacsBet=Math.ceil(vol*pr.bet),np=S0('np'),na=S0('na'),nf=S0('nf');
@@ -1885,7 +1887,7 @@ function lotInit(l){if(!l.lot||!Array.isArray(l.lot.lines)){const T=LOT_T[l.k||'
  return l.lot;}
 function plCalc(l){const P=l&&l.pl,R0={v:0,vPl:0,vDa:0,fer:{},nb:0,Lt:0};if(!P)return R0;(P.rows||[]).forEach(r=>{const nb=+r.nb||0,L=+r.L||0,b=(+r.b||0)/100,h=(+r.h||0)/100;R0.nb+=nb;R0.Lt+=nb*L;R0.vPl+=nb*L*b*h;(r.fer||[]).forEach(f=>{if(f.d>0&&f.q>0)R0.fer[f.d]=(R0.fer[f.d]||0)+(+f.q);});});R0.vDa=(+P.S||0)*(+P.e||0)/100;R0.v=R0.vPl+R0.vDa;return R0;}
 function lvAuto(l){const pr=D.pr;return withLv(l,()=>{const m=metres1(),K=lvK(),fd=lvFd();let vb=0,Lb=0;const bm=[];Object.keys(m.bm||{}).sort((a,b)=>a-b).forEach(te=>{const key=l.id+'_'+te,e=D.bm[key]||{},Lq=m.bm[te],v=e.h>0?Lq*(te/100)*(e.h/100):0;Lb+=Lq;vb+=v;bm.push({te:+te,L:Lq,h:e.h||null,key,vol:v});});
- const PL=plCalc(l),DP=dpCalc(),vol=m.vol+vb+PL.v+DP.v,agg=m.agg+((l.man&&l.man.agg)||0),sacs=Math.ceil(agg/pr.aggSac)+Math.ceil(vol*pr.bet),fer={},cnt={p:{},s:{}};
+ const PL=plCalc(l),DP=dpCalc(),vol=m.vol+vb+PL.v+DP.v,agg=m.agg+((l.man&&l.man.agg)||0),sacs=poseSacs(m.aggT,agg)+Math.ceil(vol*pr.bet),fer={},cnt={p:{},s:{}};
  const noP=K==='c'||K==='r';
  if(!noP){D.posts.forEach(p=>{const sc=secOf(p,fd?'a':'p');if(sc)(sc.fer||[]).forEach(f=>{if(f.d>0&&f.q>0)fer[f.d]=(fer[f.d]||0)+f.q;});const a=Math.round(Math.min(p.sl,p.sw)*100),b=Math.round(Math.max(p.sl,p.sw)*100),k=a+'×'+b;cnt.p[k]=(cnt.p[k]||0)+1;});
   D.foots.forEach(p=>{const sc=secOf(p,'s');if(sc)(sc.fer||[]).forEach(f=>{if(f.d>0&&f.q>0)fer[f.d]=(fer[f.d]||0)+f.q;});const a=Math.round(Math.min(fsl(p),fsw(p))*100),b=Math.round(Math.max(fsl(p),fsw(p))*100),k=a+'×'+b;cnt.s[k]=(cnt.s[k]||0)+1;});}
@@ -1944,7 +1946,34 @@ function synChooser(){const l=lvCur();return `<div class="card"><button class="b
 function genSheet(){const rows=D.lvs.map(l=>({l,t:lotTot(l)})),tot=rows.reduce((a,r)=>a+r.t,0),sfs=D.lvs.map(l=>({l,s:lvSurf(l)}));let tn=0,te=0;sfs.forEach(x=>{if((x.l.k||'e')==='e'){tn+=x.s.net;te+=x.s.emp;}});
  const sfc=`<div class="card"><h4>Surfaces par niveau</h4><table><tr><td></td><td class="r" style="color:#64748b;font-size:11px">Nette</td><td class="r" style="color:#64748b;font-size:11px">Totale</td><td class="r" style="color:#64748b;font-size:11px">À couler</td></tr>${sfs.map(x=>`<tr><td>${esc(lvName(x.l))}</td><td class="r">${x.s.net>0?fmt(x.s.net,1):'—'}</td><td class="r">${fmt(x.s.emp,1)}</td><td class="r">${['c','r','o'].includes(x.l.k||'e')?fmt(x.s.dalle,1):'—'}</td></tr>`).join('')}<tr><td><b>Total élévations</b></td><td class="r"><b>${fmt(tn,1)}</b></td><td class="r"><b>${fmt(te,1)}</b></td><td></td></tr></table><div class="note">En m². Totale = pièces + murs ; à couler = totale − trémies.</div></div>`;
  const nvc=`<div class="card"><h4>Niveaux · noms et types</h4><div class="note">Change le nom et le type de chaque niveau ici ; il apparaît ensuite dans le PDF.</div>${D.lvs.map(l=>`<div style="margin-top:8px"><input class="inp" data-lvn="${l.id}" value="${esc(lvName(l))}" style="width:100%;font-weight:700" aria-label="Nom du niveau"><div class="sw" style="flex-wrap:wrap;gap:4px;justify-content:flex-start;margin-top:4px">${['f','e','c','r','o'].map(k=>`<button class="chip" data-sa="lot-k" data-id="${l.id}" data-v="${k}" aria-pressed="${(l.k||'e')===k}"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${KCOL[k]};margin-right:4px"></span>${KNAME[k]}</button>`).join('')}<button class="btn sm" data-sa="lot-open" data-id="${l.id}">Ouvrir</button></div></div>`).join('')}</div>`;
- return nvc+sfc+`<div class="card"><h4>Devis du projet · par niveau</h4><table>${rows.map(r=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${KCOL[r.l.k||'e']};margin-right:6px"></span><b>${esc(lvName(r.l))}</b><div class="note">${esc((LOT_T[r.l.k||'e']||LOT_T.e).n)}</div></td><td class="r"><b>${F0(r.t)}</b> FCFA<div><button class="btn sm" data-sa="lot-open" data-id="${r.l.id}">Ouvrir</button></div></td></tr>`).join('')}<tr><td><b>TOTAL</b></td><td class="r"><b>${F0(tot)} FCFA</b></td></tr></table></div>`+metresSheet();}
+ const MA=matAll(),mtc=MA.MD.filter(x=>x.d.rows.length).map(x=>`<div class="card"><h4><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${KCOL[x.l.k||'e']};margin-right:6px"></span>${esc(lvName(x.l))}</h4>${matHtml(x.l,x.d,false)}</div>`).join('')+`<div class="card"><h4>Total du projet</h4>${matHtml(null,{rows:[],tot:MA.T},true)}</div>`;
+ const dvc=`<div class="card"><h4>Devis du projet · par niveau</h4><table>${rows.map(r=>`<tr><td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${KCOL[r.l.k||'e']};margin-right:6px"></span><b>${esc(lvName(r.l))}</b><div class="note">${esc((LOT_T[r.l.k||'e']||LOT_T.e).n)}</div></td><td class="r"><b>${F0(r.t)}</b> FCFA<div><button class="btn sm" data-sa="lot-open" data-id="${r.l.id}">Ouvrir</button></div></td></tr>`).join('')}<tr><td><b>TOTAL</b></td><td class="r"><b>${F0(tot)} FCFA</b></td></tr></table></div>`;
+ const m0=metres(),ess=`<div class="card"><h4>Murs</h4><table><tr><td>Longueur totale</td><td class="r"><b>${fmt(m0.L,2)} m</b></td></tr><tr><td>Surface nette à maçonner</td><td class="r"><b>${fmt(m0.net,1)} m²</b></td></tr><tr><td>Portes · fenêtres</td><td class="r">${m0.doors} · ${m0.wins}</td></tr></table></div>`;
+ return nvc+sfc+mtc+coefCard()+ess+(S.showDv?dvc+metresSheet()+`<button class="btn" style="width:100%;margin:6px 0" data-sa="syn-dv">Masquer devis et prix</button>`:`<button class="btn" style="width:100%;margin:6px 0" data-sa="syn-dv">Voir devis et prix</button>`);}
+
+function matData(l){return withLv(l,()=>{const A=lvAuto(l),pr=D.pr,fd=lvFd(),K=lvK(),rows=[],fnum=o=>{const f={};(o||[]).forEach(x=>{if(x.d>0&&x.q>0)f[x.d]=(f[x.d]||0)+(+x.q);});return f;};
+ const add=(lab,n,sub,vol,fer,ag)=>rows.push({lab,n,sub,vol:vol||0,sacs:ag?ag:(vol||0)*pr.bet,fer:fer||{},ag:!!ag});
+ (A.m.aggT||[]).forEach(a=>add('Murs de '+a.te+' cm',a.q,'agglos',0,{},a.q/aggSacOf(a.te)));
+ const man=(l.man&&l.man.agg)||0;if(man>0)add('Agglos saisis',man,'agglos',0,{},man/aggSacOf(15));
+ if(K!=='c'&&K!=='r'){const g={};let free=0,freeV=0;const acc=(p,t)=>{const sc=secOf(p,t);if(!sc){free++;freeV+=fsl(p)*fsw(p)*(t==='s'?D.set.footH:D.set.H);return;}const e=g[sc.id]||(g[sc.id]={sc,n:0,vol:0});e.n++;e.vol+=fsl(p)*fsw(p)*secH(sc);};
+  D.posts.forEach(p=>acc(p,fd?'a':'p'));D.foots.forEach(p=>acc(p,'s'));
+  Object.values(g).sort((a,b)=>String(a.sc.n).localeCompare(String(b.sc.n),'fr',{numeric:true})).forEach(e=>{const fer={};(e.sc.fer||[]).forEach(f=>{if(f.d>0&&f.q>0)fer[f.d]=(fer[f.d]||0)+f.q*e.n;});add(e.sc.n,e.n,f2(e.sc.sl*100)+'×'+f2(e.sc.sw*100)+' cm',e.vol,fer);});
+  if(free)add('Sans fiche',free,'éléments',freeV,{});}
+ A.bm.forEach(b=>{const e=D.bm[b.key]||{};add(e.n||('Poutres '+b.te),null,b.te+(b.h?'×'+b.h:'')+' cm · '+fmt(b.L,1)+' m',b.vol,fnum(e.fer));});
+ if(l.pl){(l.pl.rows||[]).forEach(r=>{const nb=+r.nb||0,v=nb*(+r.L||0)*((+r.b||0)/100)*((+r.h||0)/100);if(nb>0||v>0||(r.fer||[]).length)add(r.n||'Poutrelle',nb,(+r.L||0)+' m · '+(r.b||'')+'×'+(r.h||'')+' cm',v,fnum(r.fer));});
+  if(A.PL.vDa>0)add('Dalle de compression',null,fmt(+l.pl.S,0)+' m² · '+(l.pl.e||4)+' cm',A.PL.vDa,{});}
+ if(A.DP.n>0)add('Dalle pleine',A.DP.n,fmt(A.DP.S,1)+' m²',A.DP.v,{});
+ const mf=fnum(l.man&&l.man.fer);if(Object.keys(mf).length)add('Saisie manuelle',null,'fer',0,mf);
+ const tot={vol:0,sacs:0,fer:{}};rows.forEach(r=>{tot.vol+=r.vol;tot.sacs+=r.sacs;Object.keys(r.fer).forEach(d=>tot.fer[d]=(tot.fer[d]||0)+r.fer[d]);});
+ return{rows,tot};});}
+const sacT=n=>{const c=Math.ceil(n-1e-9);return c+' sac'+(c>1?'s':'');};
+const ferT=f=>Object.keys(f).sort((a,b)=>a-b).map(d=>'Ø'+d+' : '+f2(f[d])).join(' · ');
+function matHtml(l,d,full){if(!d.rows.length&&!full)return '<div class="note">Aucun matériau à afficher pour ce niveau.</div>';
+ return d.rows.map(r=>`<div class="sw" style="align-items:flex-start;gap:8px"><span style="min-width:0"><b>${esc(r.lab)}</b>${r.n!=null?' × '+F0(r.n):''}<div class="note">${esc(r.sub||'')}</div></span><span style="text-align:right;font-size:13px">${r.ag?'':(r.vol>0?fmt(r.vol,2)+' m³ · ':'')}${r.sacs>0?'ciment '+sacT(r.sacs):''}${Object.keys(r.fer).length?'<br>fer '+ferT(r.fer):''}</span></div>`).join('')
+ +`<div class="sw" style="border-top:2px solid #cbd5e1;margin-top:4px"><span><b>${full?'TOTAL DU PROJET':'Total du niveau'}</b></span><span style="text-align:right"><b>${d.tot.vol>0?fmt(d.tot.vol,2)+' m³ · ':''}ciment ${sacT(d.tot.sacs)}</b>${Object.keys(d.tot.fer).length?'<br><b>fer '+ferT(d.tot.fer)+' barres</b>':''}</span></div>`;}
+function matAll(){const MD=D.lvs.map(l=>({l,d:matData(l)})),T={vol:0,sacs:0,fer:{}};MD.forEach(x=>{T.vol+=x.d.tot.vol;T.sacs+=x.d.tot.sacs;Object.keys(x.d.tot.fer).forEach(k=>T.fer[k]=(T.fer[k]||0)+x.d.tot.fer[k]);});return{MD,T};}
+function coefCard(){const I=(k,v)=>`<input class="inp n" inputmode="decimal" data-pf="${k}" value="${v}" style="width:80px">`;
+ return `<div class="card"><h4>Coefficients de calcul</h4><div class="note">Modifie ici : les tableaux se recalculent.</div><div class="sw"><span>Sacs de ciment par m³ de béton</span>${I('bet',D.pr.bet)}</div><div class="sw"><span>Agglos de 12 par sac de ciment</span>${I('aggSac12',aggSacOf(12))}</div><div class="sw"><span>Agglos de 15 par sac de ciment</span>${I('aggSac15',aggSacOf(15))}</div></div>`;}
 function plBlock(l,A){const P=l.pl||{rows:[],S:'',e:4},PL=A.PL||plCalc(l),num=v=>v===''||v==null?'':String(v).replace('.',','),
  pin=(f,v,w,ph,i,j)=>`<input class="inp n" inputmode="decimal" data-pl="${f}" data-lid="${l.id}"${i!=null?` data-i="${i}"`:''}${j!=null?` data-j="${j}"`:''} value="${num(v)}" placeholder="${ph}" style="width:${w}px">`,
  rows=(P.rows||[]).map((r,i)=>{const v=(+r.nb||0)*(+r.L||0)*((+r.b||0)/100)*((+r.h||0)/100);return `<div class="card" style="padding:8px 10px"><div class="sw" style="gap:6px"><input class="inp" data-pl="n" data-lid="${l.id}" data-i="${i}" value="${esc(r.n||'')}" placeholder="Type (ex. Poutrelle 1)" style="flex:1;min-width:0;font-weight:700"><button class="btn bad sm" data-sa="lot-pdel" data-id="${l.id}" data-i="${i}">✕</button></div>
@@ -1981,11 +2010,13 @@ function lotSheet(){const l=lvById(S.lotId)||lvCur();lotInit(l);const A=lvAuto(l
  return `<div class="card"><div class="sw"><input class="inp" data-lvn="${l.id}" value="${esc(lvName(l))}" style="flex:1;min-width:0;font-weight:700;font-size:16px" aria-label="Nom du niveau"></div><div class="note" style="margin-top:4px">Type de ce niveau :</div><div class="sw" style="flex-wrap:wrap;gap:6px;justify-content:flex-start;margin-top:4px">${['f','e','c','r','o'].map(k=>`<button class="chip" data-sa="lot-k" data-id="${l.id}" data-v="${k}" aria-pressed="${(l.k||'e')===k}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${KCOL[k]};margin-right:5px"></span>${KNAME[k]}</button>`).join('')}</div>
   <div class="note" style="margin-top:6px"><b>Surfaces</b></div>${surfRows(l,SF).map(r=>`<div class="sw"><span>${r[0]}</span><span style="text-align:right">${r[1]}</span></div>`).join('')}${SF.open?`<div class="note">${SF.open} pièce(s) non fermée(s) : surface non comptée.</div>`:''}
   <div class="note" style="margin-top:6px"><b>Synthèse du niveau</b></div>${syn.map(r=>`<div class="sw"><span>${r[0]}</span><span style="text-align:right">${r[1]}</span></div>`).join('')}${bms}
-  <div class="sw"><span><b>Béton total</b></span><span><b>${fmt(A.vol,2)} m³</b> · ≈ ${Math.ceil(A.vol*pr.bet)} sacs</span></div>${A.agg?`<div class="sw"><span>Agglos (total)</span><b>${F0(A.agg)}</b></div>`:''}${Object.keys(A.fer).sort((a,b)=>a-b).map(k=>`<div class="sw"><span>Fer Ø${k}</span><b>${f2(A.fer[k])} barres</b></div>`).join('')}</div>
+  <div class="sw"><span><b>Béton total</b></span><span><b>${fmt(A.vol,2)} m³</b> · ≈ ${Math.ceil(A.vol*pr.bet)} sacs</span></div></div>
+  <div class="card"><h4>Matériaux du niveau</h4>${matHtml(l,matData(l),false)}</div>
   ${accs}
   <div class="card"><div class="sw"><b>SOUS-TOTAL</b><b style="font-size:18px">${F0(tot)} FCFA</b></div></div>
   <div class="sw" style="gap:6px"><button class="btn sm" data-sa="syn-gen">← Synthèse générale</button><button class="btn sm" data-sa="lot-fill" data-id="${l.id}">Remettre les lignes manquantes</button><button class="btn sm" data-sa="lot-reset" data-id="${l.id}">Tout remettre à zéro</button></div>`;}
 function lotClick(a,b){const l=lvById(+b.dataset.id);
+ if(a==='syn-dv'){S.showDv=!S.showDv;refreshSheet();return;}
  if(a==='lot-bfadd'){const e=D.bm[b.dataset.k]=D.bm[b.dataset.k]||{};(e.fer=e.fer||[]).push({d:null,q:null});touch();refreshSheet();return;}
  if(a==='lot-bfdel'){const e=D.bm[b.dataset.k];if(e&&e.fer){e.fer.splice(+b.dataset.i,1);touch();refreshSheet();}return;}
  if(a==='lot-acc'){S.acc=S.acc===b.dataset.v?'':b.dataset.v;refreshSheet();return;}
@@ -2108,6 +2139,19 @@ async function renderSheet(vec,noImg){
  g.fillStyle='#64748b';g.font='italic 500 20px system-ui,sans-serif';g.textAlign='left';g.fillText('Estimation indicative, à vérifier.',px+18,y+22);
  chrome(g,W2,H2,'SYNTHÈSE — '+D.name);
  const outC=planCs.concat([c2]);
+
+ {const[c4,g4]=mk(W2,H2);outC.push(c4);const MA=matAll(),MD=MA.MD.filter(x=>x.d.rows.length),ds=[...new Set(MA.MD.flatMap(x=>Object.keys(x.d.tot.fer)))].map(Number).sort((a,b)=>a-b);
+  let nl=2;MD.forEach(x=>nl+=x.d.rows.length+2);const avail=(H2-30-ch)-20-fy-70,rh=Math.max(22,Math.min(36,Math.floor(avail/Math.max(nl,1)))),fz=Math.round(rh*.6),X={nb:px+560,bet:px+690,cim:px+780},fw0=pw-806,cw=Math.min(130,fw0/Math.max(1,ds.length));let yy=fy;
+  const cell=(t,x,al,bold,col)=>{g4.fillStyle=col||'#0f172a';g4.font=(bold?'700 ':'500 ')+fz+'px system-ui,sans-serif';g4.textAlign=al;g4.textBaseline='middle';g4.fillText(t,x,yy+rh/2);};
+  const hdr=()=>{g4.fillStyle=NAVY;g4.fillRect(px,yy,pw,rh+6);const sv=yy;yy+=3;cell('Élément',px+14,'left',true,'#fff');cell('Nb',X.nb,'right',true,'#fff');cell('Béton',X.bet,'right',true,'#fff');cell('Ciment',X.cim,'right',true,'#fff');ds.forEach((d,i)=>cell('Ø'+d,px+790+cw*(i+1)-8,'right',true,'#fff'));yy=sv+rh+10;};
+  hdr();
+  const line=(lab,sub,r,bold)=>{let t=lab+(sub?'  '+sub:'');while(g4.measureText(t).width>X.nb-px-110&&t.length>6)t=t.slice(0,-2);g4.font=(bold?'700 ':'500 ')+fz+'px system-ui,sans-serif';cell(t,px+14,'left',bold);if(r.n!=null)cell(F0(r.n),X.nb,'right',bold);if(r.vol>0)cell(fmt(r.vol,2)+' m³',X.bet,'right',bold);if(r.sacs>0)cell(String(Math.ceil(r.sacs-1e-9)),X.cim,'right',bold);ds.forEach((d,i)=>{if(r.fer[d])cell(f2(r.fer[d]),px+790+cw*(i+1)-8,'right',bold);});yy+=rh;};
+  MD.forEach(x=>{g4.fillStyle='#e8edf6';g4.fillRect(px,yy,pw,rh);g4.fillStyle=KCOL[x.l.k||'e'];g4.fillRect(px+8,yy+rh/2-6,12,12);cell(lvName(x.l),px+30,'left',true,NAVY);yy+=rh;
+   x.d.rows.forEach(r=>line(r.lab,r.sub,r,false));
+   g4.strokeStyle='#cbd5e1';g4.lineWidth=2;g4.beginPath();g4.moveTo(px+10,yy+1);g4.lineTo(px+pw-10,yy+1);g4.stroke();line('Total du niveau','',{n:null,vol:x.d.tot.vol,sacs:x.d.tot.sacs,fer:x.d.tot.fer},true);yy+=4;});
+  g4.fillStyle=OR;g4.fillRect(px,yy,pw,rh+8);{const sv=yy;yy+=4;g4.fillStyle='#fff';cell('TOTAL DU PROJET',px+14,'left',true,'#fff');cell(fmt(MA.T.vol,2)+' m³',X.bet,'right',true,'#fff');cell(String(Math.ceil(MA.T.sacs-1e-9)),X.cim,'right',true,'#fff');ds.forEach((d,i)=>cell(f2(MA.T.fer[d]||0),px+790+cw*(i+1)-8,'right',true,'#fff'));yy=sv+rh+16;}
+  g4.fillStyle='#64748b';g4.font='italic 500 '+Math.max(16,fz-4)+'px system-ui,sans-serif';g4.textAlign='left';g4.textBaseline='alphabetic';g4.fillText('Ciment : '+D.pr.bet+' sacs/m³ de béton ; 1 sac pour '+aggSacOf(12)+' agglos de 12 et '+aggSacOf(15)+' agglos de 15 (arrondi par ligne). Fer en barres. Estimation indicative, à vérifier.',px+4,Math.min(yy+10,H2-30-ch-12));
+  chrome(g4,W2,H2,'MATÉRIAUX — '+D.name,['NIVEAUX',String(MD.length)]);}
  if(hasDv()){const[c3,g3]=mk(W2,H2);outC.push(c3);const lots=D.lvs.map((l,i)=>{lotInit(l);const A=lvAuto(l),ls=l.lot.lines.map(ln=>({d:ln.d,u:ln.u,q:lotQ(ln,A),pu:ln.pu||0})).filter(x=>x.q>0||x.q*x.pu>0);return{l,ls,tot:ls.reduce((a,x)=>a+x.q*x.pu,0),T:(LOT_T[l.k||'e']||LOT_T.e).n};}).filter(x=>x.ls.length);
   let n=0;lots.forEach(x=>n+=x.ls.length+2);const availH=(H2-30-ch)-20-fy-110,rh=Math.max(20,Math.min(34,Math.floor((availH-lots.length*8)/Math.max(1,n)))),fz=Math.round(rh*.62);let yy=fy,gt=0;
   const cx=[px+16,px+110,px+640,px+780,px+950,px+pw-16];
