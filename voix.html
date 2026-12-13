@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1730">
+<title>Voix — atelier d'entraînement</title>
+<style>
+:root{--bg:#0e1730;--card:#16223f;--card2:#1d2b50;--fg:#eef2fb;--mut:#8fa0c4;--acc:#f07a1a;--blue:#3aa0f0;--ok:#2fbf8a;--bad:#ef5b5b;--ln:#2a3a66}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow:hidden}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#main{flex:1;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px 24px;max-width:720px;width:100%;margin:0 auto}
+h1{font-size:26px;font-weight:800;letter-spacing:.2px}
+h2{font-size:19px;font-weight:800;margin-bottom:10px}
+.sub{color:var(--mut);font-size:14px;margin-top:4px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-top:14px}
+.row{display:flex;gap:10px;align-items:center}
+.sp{flex:1}
+.btn{border:0;border-radius:16px;padding:14px 18px;font-size:16px;font-weight:700;color:#fff;background:var(--card2);cursor:pointer}
+.btn.pri{background:var(--acc)}.btn.blue{background:var(--blue)}.btn.bad{background:#5a2330}.btn.ghost{background:transparent;border:2px solid var(--ln)}
+.btn.big{width:100%;padding:18px;font-size:19px;border-radius:20px}
+.btn.sm{padding:9px 13px;font-size:14px;border-radius:12px}
+.btn:disabled{opacity:.4}
+.chip{display:inline-block;background:var(--card2);border-radius:12px;padding:5px 10px;font-size:13px;color:var(--mut)}
+.stat{flex:1;background:var(--card2);border-radius:16px;padding:12px 10px;text-align:center}
+.stat b{display:block;font-size:24px;font-weight:800}
+.stat span{font-size:12px;color:var(--mut)}
+.grid{display:flex;gap:10px;margin-top:12px}
+input,textarea,select{width:100%;background:var(--card2);border:2px solid var(--ln);border-radius:14px;padding:12px;color:var(--fg);font-size:16px;font-family:inherit}
+textarea{min-height:200px;resize:vertical;line-height:1.45}
+label{font-size:13px;color:var(--mut);display:block;margin:12px 0 6px}
+input[type=range]{padding:0;height:34px;accent-color:var(--acc);border:0;background:transparent}
+nav{display:flex;background:#0a1226;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:12px 4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+nav button b{display:block;font-size:20px;margin-bottom:2px}
+nav button.on{color:var(--acc)}
+.item{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--ln)}
+.item:first-child{border-top:0}
+.item .t{flex:1;min-width:0}.item .t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.item .t span{font-size:13px;color:var(--mut)}
+.ov{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.ovh{display:flex;align-items:center;gap:10px;padding:4px 0 10px}
+.ovh b{flex:1;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prompt{flex:1;overflow-y:auto;scroll-behavior:smooth;padding:6vh 6px 50vh;line-height:1.5;font-weight:700;text-wrap:pretty}
+#prompt .w{color:#e6ecf8;transition:color .15s}
+#prompt .w.d{color:#566890}#prompt .w.c{color:#fff;background:rgba(240,122,26,.35);border-radius:8px;padding:0 4px;margin:0 -4px}
+.lvl{height:10px;border-radius:5px;background:var(--card2);overflow:hidden}.lvl i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--acc));transition:width .06s}
+#cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:140px;font-weight:900;color:var(--acc);background:rgba(14,23,48,.92);z-index:5}
+#cd[hidden]{display:none}
+canvas.wf{width:100%;height:84px;display:block;background:var(--card2);border-radius:14px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#fff;color:#0e1730;font-weight:700;padding:11px 18px;border-radius:14px;z-index:99;max-width:90%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.tip{font-size:14px;line-height:1.45;color:#d6def0}.tip li{margin:6px 0 6px 18px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 4px;text-align:center;border-top:1px solid var(--ln)}th{color:var(--mut);font-size:12px;font-weight:700;border:0}td:first-child{text-align:left;color:var(--mut)}
+.up{color:var(--acc)}.dn{color:var(--blue)}.ok{color:var(--ok)}
+.spark{display:flex;align-items:flex-end;gap:4px;height:54px;margin-top:10px}.spark i{flex:1;background:var(--blue);border-radius:4px 4px 0 0;min-height:4px;opacity:.85}
+</style></head><body>
+<div id="app"><div id="main"></div>
+<nav id="nav"></nav></div>
+<div id="layer"></div>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dayKey=d=>{d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+pad(s%60)};
+const fmtD=ts=>{const d=new Date(ts);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const words=t=>(String(t).trim().match(/\S+/g)||[]);
+function toast(m,ms=2600){const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),ms)}
+
+/* ---------- stockage ---------- */
+const DB={db:null,mem:{texts:[],refs:[],sess:[]},ok:true,
+ open(){return new Promise(res=>{try{const q=indexedDB.open('voix_v1',1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('texts',{keyPath:'id'});d.createObjectStore('refs',{keyPath:'textId'});d.createObjectStore('sess',{keyPath:'id'})};q.onsuccess=()=>{this.db=q.result;res()};q.onerror=()=>{this.ok=false;res()}}catch(e){this.ok=false;res()}})},
+ all(s){if(!this.ok)return Promise.resolve(this.mem[s].slice());return new Promise(r=>{const q=this.db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>r(q.result);q.onerror=()=>r([])})},
+ put(s,v){const k=s==='refs'?'textId':'id';if(!this.ok){const a=this.mem[s],i=a.findIndex(x=>x[k]===v[k]);if(i>=0)a[i]=v;else a.push(v);return Promise.resolve()}return new Promise(r=>{const q=this.db.transaction(s,'readwrite').objectStore(s).put(v);q.onsuccess=()=>r();q.onerror=()=>{toast('Mémoire pleine ou refusée.');r()}})},
+ del(s,k){const kk=s==='refs'?'textId':'id';if(!this.ok){this.mem[s]=this.mem[s].filter(x=>x[kk]!==k);return Promise.resolve()}return new Promise(r=>{const q=this.db.transaction(s,'readwrite').objectStore(s).delete(k);q.onsuccess=()=>r();q.onerror=()=>r()})}};
+let SET={wpm:150,font:34,cd:true};
+try{Object.assign(SET,JSON.parse(localStorage.getItem('voix_set')||'{}'))}catch(e){}
+const setSave=()=>{try{localStorage.setItem('voix_set',JSON.stringify(SET))}catch(e){}};
+let TX=[],RF={},SS=[],TAB='home';
+const SEED=[
+ {id:'seed1',title:'Vidéo : C’est quoi SITE MANAGER ?',body:'C’est quoi exactement SITE MANAGER ?\nSITE MANAGER, c’est l’application du chantier : tout se gère au même endroit.\nChaque jour, on enregistre le ciment, les agglos, le fer, la main d’œuvre et les dépenses.\nOn suit le stock, l’argent et l’avancement des travaux, avec des alertes quand il faut agir.\nLes devis et les bons de commande se préparent en quelques minutes, avec la bibliothèque de prix.\nL’atelier de dessin trace le plan, mesure les surfaces et calcule les matériaux.\nLe client suit son chantier avec un lien sécurisé, et reçoit les rapports en PDF ou sur WhatsApp.\nEt tout reste archivé. Des mois, des années plus tard, tout se retrouve au même endroit.\nSITE MANAGER. Chaque journée compte, et on garde la trace.'},
+ {id:'seed2',title:'Vidéo : Chaque journée compte',body:'Sept mois de chantier. Une fiche par jour. Sur papier.\nÀ la fin : des journées introuvables, d’autres incomplètes.\nEt personne ne sait plus ce qui s’est passé.\nAvec SITE MANAGER, chaque journée est enregistrée.\nLe rapport du jour part au maître d’ouvrage, à l’entrepreneur ou au chef d’entreprise.\nDes mois, des années plus tard, tout se retrouve au même endroit.\nSITE MANAGER. Chaque journée compte, et on garde la trace.'}];
+async function load(){await DB.open();TX=await DB.all('texts');if(!TX.length&&!localStorage.getItem('voix_seeded')){for(const s of SEED){s.ts=Date.now();await DB.put('texts',s)}TX=await DB.all('texts');try{localStorage.setItem('voix_seeded','1')}catch(e){}}
+ RF={};(await DB.all('refs')).forEach(r=>RF[r.textId]=r);SS=(await DB.all('sess')).sort((a,b)=>b.ts-a.ts)}
+
+/* ---------- analyse audio ---------- */
+const FPS=50;
+async function decode(blob){const buf=await blob.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ctx=new AC();try{return await new Promise((res,rej)=>{const p=ctx.decodeAudioData(buf,res,rej);if(p&&p.catch)p.catch(rej)})}finally{try{ctx.close()}catch(e){}}}
+function envelope(ab){const ch=ab.getChannelData(0),sr=ab.sampleRate,step=Math.floor(sr/FPS),n=Math.floor(ch.length/step),env=new Array(n);for(let i=0;i<n;i++){let s=0;for(let j=i*step;j<(i+1)*step;j++){const v=ch[j];s+=v*v}env[i]=Math.sqrt(s/step)}return env}
+function stats(env,nw){const n=env.length,dur=n/FPS;if(!n)return{dur:0,speech:0,pauses:[],wpm:0,wpmSpeech:0,words:nw,env:[]};
+ const sorted=env.slice().sort((a,b)=>a-b),p90=sorted[Math.floor(n*.9)]||0,thr=Math.max(.004,p90*.14);
+ const on=env.map(v=>v>thr);
+ // lissage : combler les trous < 0,12 s dans la parole
+ const hold=Math.round(.12*FPS);let last=-1e9;const sm=on.slice();for(let i=0;i<n;i++){if(on[i]){if(i-last>1&&i-last<=hold)for(let k=last+1;k<i;k++)sm[k]=true;last=i}}
+ let first=sm.indexOf(true),lastI=sm.lastIndexOf(true);if(first<0)return{dur,speech:0,pauses:[],wpm:0,wpmSpeech:0,words:nw,env:env.map(v=>+v.toFixed(4)),thr};
+ let sp=0;for(let i=first;i<=lastI;i++)if(sm[i])sp++;
+ const pauses=[];let i=first;while(i<=lastI){if(!sm[i]){let j=i;while(j<=lastI&&!sm[j])j++;const len=(j-i)/FPS;if(len>=.4)pauses.push({at:+(i/FPS).toFixed(2),len:+len.toFixed(2)});i=j}else i++}
+ const span=(lastI-first+1)/FPS,speech=sp/FPS;
+ return{dur:+dur.toFixed(2),start:+(first/FPS).toFixed(2),end:+((lastI+1)/FPS).toFixed(2),span:+span.toFixed(2),speech:+speech.toFixed(2),pauses,words:nw,wpm:Math.round(nw/(span/60)),wpmSpeech:Math.round(nw/(speech/60)),env:env.map(v=>+v.toFixed(4)),thr:+thr.toFixed(4)}}
+async function analyse(blob,nw){const ab=await decode(blob);return stats(envelope(ab),nw)}
+function drawWF(cv,env,maxDur,pauses,thr,col){if(!cv)return;const dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,w,h);
+ const px=w/Math.max(.1,maxDur);(pauses||[]).forEach(p=>{g.fillStyle='rgba(240,122,26,.22)';g.fillRect(p.at*px,0,p.len*px,h)});
+ g.fillStyle=col||'#3aa0f0';const mx=Math.max(.02,...env.slice(0,4000));const bw=Math.max(1,px/FPS);
+ for(let i=0;i<env.length;i++){const x=i*px/FPS;if(x>w)break;const a=Math.min(1,env[i]/mx);const hh=Math.max(1,a*(h-8));g.fillRect(x,(h-hh)/2,Math.max(1,bw-.3),hh)}}
+
+/* ---------- série ---------- */
+function streak(){const days=new Set(SS.map(s=>dayKey(new Date(s.ts))));let d=new Date(),n=0;if(!days.has(dayKey(d)))d.setDate(d.getDate()-1);while(days.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}return n}
+const doneToday=()=>SS.some(s=>dayKey(new Date(s.ts))===dayKey());
+function suggest(){if(!TX.length)return null;const k=Math.floor(Date.now()/864e5);return TX[k%TX.length]}
+
+/* ---------- vues principales ---------- */
+function nav(){$('#nav').innerHTML=[['home','🎙','Aujourd’hui'],['texts','📝','Textes'],['hist','📈','Historique'],['set','⚙️','Réglages']].map(t=>`<button class="${TAB===t[0]?'on':''}" data-act="tab" data-v="${t[0]}"><b>${t[1]}</b>${t[2]}</button>`).join('')}
+function render(){nav();const m=$('#main');const f={home:vHome,texts:vTexts,hist:vHist,set:vSet}[TAB];m.innerHTML=f();m.scrollTop=0;if(TAB==='hist')drawSpark()}
+function vHome(){const s=streak(),t=suggest(),last=SS.slice(0,3);
+ return `<h1>Voix</h1><div class="sub">Ton atelier d’entraînement. Un peu chaque jour.</div>
+ <div class="grid"><div class="stat"><b>${s}</b><span>jour${s>1?'s':''} de suite</span></div><div class="stat"><b class="${doneToday()?'ok':''}">${doneToday()?'✓':'—'}</b><span>aujourd’hui</span></div><div class="stat"><b>${SS.length}</b><span>essais</span></div></div>
+ ${t?`<div class="card"><div class="sub">Texte du jour</div><h2 style="margin-top:4px">${esc(t.title)}</h2><div class="sub">${words(t.body).length} mots · à ${SET.wpm} mots/min ≈ ${fmtT(words(t.body).length/SET.wpm*60)}${RF[t.id]?' · avec voix de référence':''}</div>
+ <button class="btn pri big" style="margin-top:14px" data-act="train" data-v="${t.id}">Commencer l’entraînement</button>
+ <div class="row" style="margin-top:10px"><button class="btn ghost sm sp" data-act="tab" data-v="texts">Choisir un autre texte</button></div></div>`:`<div class="card">Ajoute d’abord un texte dans l’onglet Textes.</div>`}
+ <div class="card"><h2>Comment ça marche</h2><ul class="tip"><li>Le texte défile au rythme choisi. Tu lis à voix haute.</li><li>L’appli mesure ta vitesse (mots par minute) et tes pauses.</li><li>Ajoute une voix de référence (un fichier audio) pour te comparer.</li></ul></div>
+ ${last.length?`<div class="card"><h2>Derniers essais</h2>${last.map(sItem).join('')}</div>`:''}`}
+function sItem(s){return `<div class="item"><div class="t"><b>${esc(s.title)}</b><span>${fmtD(s.ts)} · ${s.wpm} mots/min · ${s.pauses.length} pauses</span></div><button class="btn sm" data-act="review" data-v="${s.id}">Voir</button></div>`}
+function vTexts(){return `<h1>Textes</h1><div class="sub">Tes scripts à lire. Tu peux joindre une voix de référence à chacun.</div>
+ <button class="btn pri big" style="margin-top:14px" data-act="edit" data-v="">+ Nouveau texte</button>
+ <div class="card">${TX.length?TX.slice().sort((a,b)=>b.ts-a.ts).map(t=>`<div class="item"><div class="t"><b>${esc(t.title)}</b><span>${words(t.body).length} mots${RF[t.id]?' · référence : '+esc(RF[t.id].name):''}</span></div><button class="btn sm blue" data-act="train" data-v="${t.id}">Lire</button><button class="btn sm" data-act="edit" data-v="${t.id}">…</button></div>`).join(''):'Aucun texte.'}</div>`}
+function vHist(){const lst=SS.slice(0,30);return `<h1>Historique</h1><div class="sub">${SS.length} essai${SS.length>1?'s':''} enregistré${SS.length>1?'s':''} sur cet appareil.</div>
+ ${SS.length>1?`<div class="card"><div class="sub">Vitesse de tes derniers essais (mots/min)</div><div class="spark" id="spark"></div></div>`:''}
+ <div class="card">${lst.length?lst.map(sItem).join(''):'Aucun essai pour l’instant.'}</div>`}
+function drawSpark(){const el=$('#spark');if(!el)return;const a=SS.slice(0,20).reverse(),mx=Math.max(...a.map(s=>s.wpm),1);el.innerHTML=a.map(s=>`<i title="${s.wpm}" style="height:${Math.max(8,s.wpm/mx*100)}%"></i>`).join('')}
+function vSet(){return `<h1>Réglages</h1>
+ <div class="card"><label>Vitesse cible : <b id="wl">${SET.wpm}</b> mots/min</label><input type="range" min="90" max="220" step="5" value="${SET.wpm}" data-act="wpm"><div class="sub">Repères : narration posée 130–150 · vidéo dynamique 160–180.</div>
+ <label>Taille du texte : <b id="fl">${SET.font}</b> px</label><input type="range" min="22" max="56" step="2" value="${SET.font}" data-act="font">
+ <label class="row" style="margin-top:14px"><input type="checkbox" style="width:22px;height:22px" ${SET.cd?'checked':''} data-act="cd"> <span style="font-size:16px;color:var(--fg)">Compte à rebours 3-2-1</span></label></div>
+ <div class="card"><h2>Données</h2><div class="sub">Tes enregistrements restent sur cet appareil, dans le navigateur. Si tu vides les données du navigateur, ils sont perdus.</div>
+ <button class="btn ghost sm" style="margin-top:12px" data-act="exp">Exporter mes statistiques (fichier)</button></div>
+ <div class="card"><h2>Bientôt</h2><div class="sub">Générer une voix avec réglages (vitesse, stabilité, expressivité) et cloner ta propre voix.</div></div>`}
+
+/* ---------- éditeur de texte ---------- */
+function openEdit(id){const t=TX.find(x=>x.id===id)||{id:'',title:'',body:''};const r=RF[id];
+ layer(`<div class="ovh"><button class="btn sm" data-act="close">←</button><b>${t.id?'Modifier le texte':'Nouveau texte'}</b></div>
+ <div style="flex:1;overflow-y:auto"><label>Titre</label><input id="et" value="${esc(t.title)}" placeholder="Ex. Voix off vidéo 1"><label>Texte (une phrase par ligne)</label><textarea id="eb" placeholder="Colle ton texte ici…">${esc(t.body)}</textarea>
+ ${t.id?`<div class="card"><h2>Voix de référence</h2><div class="sub">${r?'Fichier : '+esc(r.name)+' · '+r.st.wpm+' mots/min · '+r.st.pauses.length+' pauses':'Ajoute un fichier audio (mp3, wav, m4a) pour te comparer. Tu peux utiliser une voix que tu as générée.'}</div>
+ <div class="row" style="margin-top:10px"><label class="btn blue sm" style="margin:0;color:#fff;cursor:pointer">${r?'Remplacer':'Ajouter un fichier'}<input type="file" accept="audio/*" hidden id="rf"></label>${r?`<button class="btn bad sm" data-act="rfdel" data-v="${t.id}">Retirer</button>`:''}</div></div>`:''}</div>
+ <div class="row" style="padding-top:10px">${t.id?`<button class="btn bad" data-act="txdel" data-v="${t.id}">Supprimer</button>`:''}<button class="btn pri sp" data-act="txsave" data-v="${t.id}">Enregistrer</button></div>`);
+ const f=$('#rf');if(f)f.onchange=async e=>{const file=e.target.files[0];if(!file)return;toast('Analyse de la voix de référence…');try{const st=await analyse(file,words(t.body).length);const rec={textId:t.id,name:file.name,blob:file,st};await DB.put('refs',rec);RF[t.id]=rec;toast('Voix de référence ajoutée : '+st.wpm+' mots/min.');openEdit(t.id)}catch(err){toast('Fichier audio illisible.')}}}
+
+/* ---------- entraînement ---------- */
+let TR=null;
+function layer(h){$('#layer').innerHTML=`<div class="ov">${h}</div>`}
+function closeLayer(){$('#layer').innerHTML='';if(TR){cleanupTR();}render()}
+function cleanupTR(){if(!TR)return;TR.dead=true;cancelAnimationFrame(TR.raf);try{TR.rec&&TR.rec.state!=='inactive'&&TR.rec.stop()}catch(e){}try{TR.stream&&TR.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{TR.ac&&TR.ac.close()}catch(e){}TR=null}
+function openTrain(id){const t=TX.find(x=>x.id===id);if(!t)return;const ws=words(t.body);if(!ws.length)return toast('Ce texte est vide.');
+ TR={t,ws,wpm:SET.wpm,state:'idle'};
+ const lines=t.body.split('\n').map(l=>l.trim()).filter(Boolean);let k=0;
+ const html=lines.map(l=>words(l).map(w=>`<span class="w" data-i="${k++}">${esc(w)}</span>`).join(' ')).join('<br><br>');
+ layer(`<div class="ovh"><button class="btn sm" data-act="trclose">✕</button><b>${esc(t.title)}</b><span class="chip" id="tm">0:00</span></div>
+ <div style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0"><div id="prompt" style="font-size:${SET.font}px">${html}</div><div id="cd" hidden></div></div>
+ <div class="lvl" style="margin:8px 0"><i id="lv"></i></div>
+ <div class="row" id="trc"><div class="sp"><div class="sub">Vitesse</div><div class="row"><button class="btn sm" data-act="wm" data-v="-5">−</button><b id="wv" style="min-width:90px;text-align:center">${TR.wpm} mots/min</b><button class="btn sm" data-act="wm" data-v="5">+</button></div></div><button class="btn pri" id="go" data-act="trgo" style="min-width:150px;padding:18px">● Démarrer</button></div>`);
+ $('#prompt').style.scrollBehavior='auto'}
+async function trGo(){if(!TR||TR.state!=='idle')return;
+ if(!navigator.mediaDevices||!window.MediaRecorder){toast('Ce navigateur ne permet pas d’enregistrer. Ouvre la page dans Chrome ou Safari.',4000);return}
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){toast('Micro refusé. Autorise le micro dans le navigateur, puis recommence.',4500);return}
+ TR.stream=stream;TR.state='cd';
+ const AC=window.AudioContext||window.webkitAudioContext;TR.ac=new AC();const src=TR.ac.createMediaStreamSource(stream);const an=TR.ac.createAnalyser();an.fftSize=1024;src.connect(an);TR.an=an;
+ const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+ TR.mime=mt;TR.chunks=[];const rec=new MediaRecorder(stream,mt?{mimeType:mt}:{});TR.rec=rec;rec.ondataavailable=e=>{if(e.data&&e.data.size)TR.chunks.push(e.data)};
+ $('#go').textContent='■ Terminer';$('#go').dataset.act='trstop';$('#wm')&&0;
+ document.querySelectorAll('[data-act=wm]').forEach(b=>b.disabled=true);
+ const loopLvl=()=>{if(!TR||TR.dead)return;const a=new Uint8Array(TR.an.fftSize);TR.an.getByteTimeDomainData(a);let s=0;for(let i=0;i<a.length;i++){const v=(a[i]-128)/128;s+=v*v}const lv=$('#lv');if(lv)lv.style.width=Math.min(100,Math.sqrt(s/a.length)*320)+'%';requestAnimationFrame(loopLvl)};loopLvl();
+ if(SET.cd){const cd=$('#cd');cd.hidden=false;for(let n=3;n>=1;n--){cd.textContent=n;await new Promise(r=>setTimeout(r,850));if(!TR||TR.dead)return}cd.hidden=true}
+ TR.state='rec';TR.t0=performance.now();rec.start(250);
+ const spans=[...document.querySelectorAll('#prompt .w')],pr=$('#prompt');let cur=-1;
+ const tick=()=>{if(!TR||TR.dead||TR.state!=='rec')return;const el=(performance.now()-TR.t0)/1000;$('#tm').textContent=fmtT(el);
+  const idx=Math.floor(el/60*TR.wpm);if(idx!==cur){for(let i=Math.max(0,cur);i<Math.min(spans.length,idx+1);i++){spans[i].className='w d'}if(idx<spans.length){spans[idx].className='w c';const y=spans[idx].offsetTop-pr.clientHeight/2+spans[idx].offsetHeight;pr.scrollTo({top:y,behavior:'smooth'})}cur=idx}
+  if(idx>=spans.length+Math.round(TR.wpm/60*1.5)){trStop();return}TR.raf=requestAnimationFrame(tick)};tick()}
+function trStop(){if(!TR||TR.state!=='rec')return;TR.state='fin';const T=TR;cancelAnimationFrame(T.raf);
+ T.rec.onstop=async()=>{try{T.stream.getTracks().forEach(t=>t.stop())}catch(e){}const blob=new Blob(T.chunks,{type:T.mime||'audio/webm'});
+  if(blob.size<2000){toast('Enregistrement trop court.');TR=null;closeLayer();return}
+  layer(`<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700">Analyse en cours…</div>`);
+  try{const st=await analyse(blob,T.ws.length);const s={id:uid(),ts:Date.now(),textId:T.t.id,title:T.t.title,blob,mime:blob.type,target:T.wpm,...st};
+   SS.unshift(s);await DB.put('sess',s);try{T.ac&&T.ac.close()}catch(e){}TR=null;openReview(s.id)}catch(err){toast('Analyse impossible, mais l’audio n’est pas gardé.',4000);TR=null;closeLayer()}};
+ try{T.rec.stop()}catch(e){TR=null;closeLayer()}}
+
+/* ---------- résultat ---------- */
+let RV=null;
+function advice(s,r){const L=[];const d=s.wpm-s.target;
+ if(Math.abs(d)<=8)L.push('Tu as suivi la vitesse cible ('+s.target+' mots/min) : très régulier.');else if(d>0)L.push('Tu as lu plus vite que la cible (+'+d+' mots/min). Respire aux fins de phrases.');else L.push('Tu as lu plus lentement que la cible ('+d+' mots/min). Essaie de relier les groupes de mots.');
+ if(r){const dr=Math.round((s.wpm-r.st.wpm)/r.st.wpm*100);L.push(Math.abs(dr)<=6?'Ton rythme est proche de la référence.':(dr>0?'Tu es '+dr+' % plus rapide que la référence.':'Tu es '+Math.abs(dr)+' % plus lent que la référence.'));
+  const dp=s.pauses.length-r.st.pauses.length;L.push(dp===0?'Même nombre de pauses que la référence.':(dp>0?'Tu fais '+dp+' pause'+(dp>1?'s':'')+' de plus que la référence : essaie d’enchaîner.':'Tu fais '+Math.abs(dp)+' pause'+(Math.abs(dp)>1?'s':'')+' de moins que la référence : laisse respirer ta voix.'))}
+ const lg=s.pauses.filter(p=>p.len>=1.2).length;if(lg)L.push(lg+' longue'+(lg>1?'s':'')+' pause'+(lg>1?'s':'')+' (plus de 1,2 s) : repère-les en orange sur la courbe.');
+ return L}
+function openReview(id){const s=SS.find(x=>x.id===id);if(!s)return;const r=RF[s.textId];RV={s,r,urls:[]};
+ const urlS=URL.createObjectURL(s.blob);RV.urls.push(urlS);let urlR='';if(r){urlR=URL.createObjectURL(r.blob);RV.urls.push(urlR)}
+ const mx=Math.max(s.dur,r?r.st.dur:0);RV.mx=mx;
+ layer(`<div class="ovh"><button class="btn sm" data-act="close">←</button><b>${esc(s.title)}</b><span class="chip">${fmtD(s.ts)}</span></div>
+ <div style="flex:1;overflow-y:auto"><div class="grid" style="margin-top:0"><div class="stat"><b>${s.wpm}</b><span>mots/min</span></div><div class="stat"><b>${fmtT(s.dur)}</b><span>durée</span></div><div class="stat"><b>${s.pauses.length}</b><span>pauses</span></div></div>
+ <div class="card"><div class="sub" style="margin-bottom:8px">Mon essai (pauses en orange)</div><canvas class="wf" id="w1"></canvas>
+ ${r?`<div class="sub" style="margin:12px 0 8px">Référence : ${esc(r.name)}</div><canvas class="wf" id="w2"></canvas>`:''}
+ <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn blue sm" data-act="play" data-v="1">▶ Mon essai</button>${r?`<button class="btn sm" data-act="play" data-v="2">▶ Référence</button><button class="btn pri sm" data-act="play" data-v="3">▶ Référence puis moi</button>`:''}<button class="btn ghost sm" data-act="stopaudio">■</button></div></div>
+ ${r?`<div class="card"><h2>Comparaison</h2><table><tr><th></th><th>Moi</th><th>Réf.</th></tr><tr><td>Mots/min</td><td>${s.wpm}</td><td>${r.st.wpm}</td></tr><tr><td>Mots/min (sans pauses)</td><td>${s.wpmSpeech}</td><td>${r.st.wpmSpeech}</td></tr><tr><td>Durée</td><td>${fmtT(s.dur)}</td><td>${fmtT(r.st.dur)}</td></tr><tr><td>Pauses</td><td>${s.pauses.length}</td><td>${r.st.pauses.length}</td></tr></table></div>`:''}
+ <div class="card"><h2>Ce que je remarque</h2><ul class="tip">${advice(s,r).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${r?'':'<div class="sub" style="margin-top:8px">Ajoute une voix de référence à ce texte (onglet Textes) pour te comparer.</div>'}</div></div>
+ <div class="row" style="padding-top:10px"><button class="btn bad sm" data-act="sdel" data-v="${s.id}">Supprimer</button><button class="btn ghost sm" data-act="sdl" data-v="${s.id}">Télécharger</button><button class="btn pri sp" data-act="train" data-v="${s.textId}">Refaire</button></div>`);
+ RV.a1=new Audio(urlS);if(r)RV.a2=new Audio(urlR);
+ requestAnimationFrame(()=>{drawWF($('#w1'),s.env,mx,s.pauses,s.thr,'#3aa0f0');if(r)drawWF($('#w2'),r.st.env,mx,r.st.pauses,r.st.thr,'#2fbf8a')})}
+function stopAudio(){if(!RV)return;[RV.a1,RV.a2].forEach(a=>{if(a){a.pause();a.currentTime=0;a.onended=null}})}
+function play(k){if(!RV)return;stopAudio();if(k==='1')RV.a1.play();else if(k==='2'&&RV.a2)RV.a2.play();else if(k==='3'&&RV.a2){RV.a2.onended=()=>{setTimeout(()=>RV&&RV.a1.play(),500)};RV.a2.play()}}
+
+/* ---------- actions ---------- */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName==='INPUT')return;const a=b.dataset.act,v=b.dataset.v;
+ if(a==='tab'){TAB=v;render()}
+ else if(a==='train'){if(TR)cleanupTR();stopAudio();openTrain(v)}
+ else if(a==='trclose'){cleanupTR();closeLayer()}
+ else if(a==='trgo')trGo();else if(a==='trstop')trStop();
+ else if(a==='wm'){TR.wpm=Math.max(80,Math.min(240,TR.wpm+(+v)));$('#wv').textContent=TR.wpm+' mots/min'}
+ else if(a==='close'){stopAudio();if(RV){RV.urls.forEach(u=>URL.revokeObjectURL(u));RV=null}closeLayer()}
+ else if(a==='edit')openEdit(v);
+ else if(a==='txsave'){const t=($('#et').value||'').trim()||'Sans titre',body=$('#eb').value;if(!words(body).length)return toast('Écris ou colle un texte.');const o=TX.find(x=>x.id===v)||{id:uid()};o.title=t;o.body=body;o.ts=Date.now();await DB.put('texts',o);TX=await DB.all('texts');if(RF[o.id]){RF[o.id].st=Object.assign(RF[o.id].st,{words:words(body).length});}closeLayer();toast('Texte enregistré.')}
+ else if(a==='txdel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer ?';return}await DB.del('texts',v);await DB.del('refs',v);delete RF[v];TX=await DB.all('texts');closeLayer()}
+ else if(a==='rfdel'){await DB.del('refs',v);delete RF[v];openEdit(v)}
+ else if(a==='play')play(v);else if(a==='stopaudio')stopAudio();
+ else if(a==='sdel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Confirmer ?';return}stopAudio();await DB.del('sess',v);SS=SS.filter(x=>x.id!==v);closeLayer()}
+ else if(a==='sdl'){const s=SS.find(x=>x.id===v);if(!s)return;const ext=/mp4|aac/.test(s.mime)?'m4a':/ogg/.test(s.mime)?'ogg':'webm';const u=URL.createObjectURL(s.blob);const l=document.createElement('a');l.href=u;l.download='voix_'+dayKey(new Date(s.ts))+'_'+pad(new Date(s.ts).getHours())+pad(new Date(s.ts).getMinutes())+'.'+ext;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+ else if(a==='review')openReview(v);
+ else if(a==='exp'){const data=SS.map(s=>({date:new Date(s.ts).toISOString(),texte:s.title,motsParMin:s.wpm,motsParMinSansPauses:s.wpmSpeech,dureeSec:s.dur,pauses:s.pauses.length,cible:s.target}));const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='voix_statistiques.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+});
+document.addEventListener('input',e=>{const a=e.target.dataset&&e.target.dataset.act;if(a==='wpm'){SET.wpm=+e.target.value;$('#wl').textContent=SET.wpm;setSave()}else if(a==='font'){SET.font=+e.target.value;$('#fl').textContent=SET.font;setSave()}else if(a==='cd'){SET.cd=e.target.checked;setSave()}});
+window.addEventListener('pagehide',()=>{if(TR)cleanupTR()});
+load().then(render);
+</script></body></html>
