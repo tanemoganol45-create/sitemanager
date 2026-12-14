@@ -558,6 +558,24 @@ function secSync(){let ch=0;const grp={p:{},a:{},s:{}};
  const used=new Set();D.lvs.forEach(l=>withLv(l,()=>{const fd=lvFd();D.posts.forEach(p=>{const q=secOf(p,fd?'a':'p');if(q)used.add(q.id);});D.foots.forEach(p=>{const q=secOf(p,'s');if(q)used.add(q.id);});}));
  const nb=D.sec.length;D.sec=D.sec.filter(sc=>{if(!sc.ak||sc.h>0||(sc.fer&&sc.fer.some(f=>f.d>0||f.q>0)))return true;return used.has(sc.id);});
  if(ch||D.sec.length!==nb)touch();}
+function secResize(sc,a,b){
+ if(!sc.ak)return false;
+ if(!(a>0&&b>0&&a<=500&&b<=500)){toast('Dimensions invalides.');return false;}
+ const mn=Math.round(Math.min(a,b)*10)/1000,mx=Math.round(Math.max(a,b)*10)/1000,nk=Math.round(mn*100)+'x'+Math.round(mx*100);
+ if(nk===sc.ak)return false;
+ let n=0;
+ D.lvs.forEach(l=>withLv(l,()=>{const fd=lvFd(),arr=sc.t==='s'?D.foots:D.posts,t=sc.t==='s'?'s':(fd?'a':'p');if(t!==sc.t)return;
+  arr.forEach(p=>{if(secOf(p,t)!==sc)return;
+   let fl=false;
+   if(sc.t!=='s'){const w=postNear(p,.8);if(w){const ang=wallAngle(w),nx=-Math.sin(ang),ny=Math.cos(ang),sd=Math.abs((p.x-w.x1)*nx+(p.y-w.y1)*ny),da=Math.abs(((p.a||0)-ang)%Math.PI);fl=(da<.01||Math.PI-da<.01)&&Math.abs(w.t-fsw(p))>.001&&Math.abs(sd-Math.abs(w.t/2-fsw(p)/2))<.006;}}
+   if(fsl(p)<=fsw(p)){p.sl=mn;p.sw=mx;}else{p.sl=mx;p.sw=mn;}
+   if(fl)postPlace(p,p.x,p.y,true,'fleur',.8);
+   n++;});}));
+ if(!n){toast('Aucun élément de ce type.');return false;}
+ const other=D.sec.find(q=>q!==sc&&q.t===sc.t&&q.ak===nk);
+ if(other){D.sec=D.sec.filter(q=>q!==sc);toast('Fusionné avec '+other.n+' (mêmes dimensions) : la fiche '+other.n+' est gardée.',4200);}
+ else{sc.ak=nk;sc.sl=mn;sc.sw=mx;toast(sc.n+' : '+n+' élément'+(n>1?'s':'')+' → '+f2(Math.min(a,b))+' × '+f2(Math.max(a,b))+' cm.',3200);}
+ return true;}
 function secNext(t){const pf=t==='s'?'S':t==='a'?'A':'P';let i=D.sec.filter(q=>q.t===t).length+1;while(D.sec.some(q=>q.n===pf+i))i++;return pf+i;}
 const fsl=f=>f.sl||f.s,fsw=f=>f.sw||f.s;
 function secArr(sc){return sc.t==='s'?D.foots:D.posts;}
@@ -582,7 +600,7 @@ function strParts(){const st=strStats(),m=metres();
   const byk=Object.keys(r.by||{});
   const tot=r.n>0?`<div class="note" style="margin-top:6px"><b>${kn(sc.t,r.n)}</b> · ${fmt(r.vol,2)} m³${Object.keys(fer).sort((a,b)=>a-b).map(k=>' · Ø'+k+' : <b>'+f2(fer[k])+'</b> barres').join('')}${byk.length>1?'<br>'+byk.map(k=>esc(k)+' : '+r.by[k]).join(' · '):''}</div>`:'<div class="note" style="margin-top:6px">Aucun élément de ce type sur le plan.</div>';
   return `<div class="card"><div class="sw"><input class="inp" data-sk="n" data-sid="${sc.id}" value="${esc(sc.n)}" style="width:90px;font-weight:700"><span class="note">${dimTxt(sc)} · <b>${r.n}</b></span>${ok?'':'<span class="note" style="color:#d97706;font-weight:700">à remplir</span>'}${(!sc.ak||r.n===0)?`<button class="btn bad sm" data-sa="sec-del" data-id="${sc.id}">✕</button>`:''}</div>
-  ${sc.ak?'':`<div class="sw"><span>${sm?'Longueur × largeur (cm)':'Section (cm)'}</span><span>${I('sl',f2(sc.sl*100))} × ${I('sw',f2(sc.sw*100))}</span></div>`}
+  ${sc.ak?`<div class="sw"><span>${sm?'Longueur × largeur (cm)':'Section (cm)'}<br><span class="note">change tous les éléments de ce type</span></span><span>${I('ak0',f2(+sc.ak.split('x')[0]))} × ${I('ak1',f2(+sc.ak.split('x')[1]))}</span></div>`:`<div class="sw"><span>${sm?'Longueur × largeur (cm)':'Section (cm)'}</span><span>${I('sl',f2(sc.sl*100))} × ${I('sw',f2(sc.sw*100))}</span></div>`}
   <div class="sw"><span>${sm?'Épaisseur (m)':sc.t==='a'?'Hauteur de l\'amorce (m)':'Hauteur (m)'}${sc.h>0?'':' <span class="note">· auto</span>'}</span><span>${I('h',f2(secH(sc)))}${sc.h>0?` <button class="btn sm" data-sa="sec-auto" data-id="${sc.id}">↺ auto</button>`:''}</span></div>
   <div class="note" style="margin-top:6px">Fers pour 1 ${one} :</div>
   ${(sc.fer||[]).map((f,i)=>`<div class="sw"><span>${I('fq',f.q?String(f.q).replace('.',','):'',60,'data-i="'+i+'" placeholder="0"')} barre(s) de Ø ${I('fd',f.d||'',52,'data-i="'+i+'" placeholder="mm"')} mm</span><button class="btn bad sm" data-sa="fer-del" data-id="${sc.id}" data-i="${i}">✕</button></div>`).join('')}
@@ -603,7 +621,7 @@ function strSheet(){const st=strStats(),m=metres();
   const byk=Object.keys(r.by||{});
   const tot=r.n>0?`<div class="note" style="margin-top:6px"><b>${kn(sc.t,r.n)}</b> · ${fmt(r.vol,2)} m³${Object.keys(fer).sort((a,b)=>a-b).map(k=>' · Ø'+k+' : <b>'+f2(fer[k])+'</b> barres').join('')}${byk.length>1?'<br>'+byk.map(k=>esc(k)+' : '+r.by[k]).join(' · '):''}</div>`:'<div class="note" style="margin-top:6px">Aucun élément de ce type sur le plan.</div>';
   return `<div class="card"><div class="sw"><input class="inp" data-sk="n" data-sid="${sc.id}" value="${esc(sc.n)}" style="width:90px;font-weight:700"><span class="note">${dimTxt(sc)} · <b>${r.n}</b></span>${ok?'':'<span class="note" style="color:#d97706;font-weight:700">à remplir</span>'}${(!sc.ak||r.n===0)?`<button class="btn bad sm" data-sa="sec-del" data-id="${sc.id}">✕</button>`:''}</div>
-  ${sc.ak?'':`<div class="sw"><span>${sm?'Longueur × largeur (cm)':'Section (cm)'}</span><span>${I('sl',f2(sc.sl*100))} × ${I('sw',f2(sc.sw*100))}</span></div>`}
+  ${sc.ak?`<div class="sw"><span>${sm?'Longueur × largeur (cm)':'Section (cm)'}<br><span class="note">change tous les éléments de ce type</span></span><span>${I('ak0',f2(+sc.ak.split('x')[0]))} × ${I('ak1',f2(+sc.ak.split('x')[1]))}</span></div>`:`<div class="sw"><span>${sm?'Longueur × largeur (cm)':'Section (cm)'}</span><span>${I('sl',f2(sc.sl*100))} × ${I('sw',f2(sc.sw*100))}</span></div>`}
   <div class="sw"><span>${sm?'Épaisseur (m)':sc.t==='a'?'Hauteur de l\'amorce (m)':'Hauteur (m)'}${sc.h>0?'':' <span class="note">· auto</span>'}</span><span>${I('h',f2(secH(sc)))}${sc.h>0?` <button class="btn sm" data-sa="sec-auto" data-id="${sc.id}">↺ auto</button>`:''}</span></div>
   <div class="note" style="margin-top:6px">Fers pour 1 ${one} :</div>
   ${(sc.fer||[]).map((f,i)=>`<div class="sw"><span>${I('fq',f.q?String(f.q).replace('.',','):'',60,'data-i="'+i+'" placeholder="0"')} barre(s) de Ø ${I('fd',f.d||'',52,'data-i="'+i+'" placeholder="mm"')} mm</span><button class="btn bad sm" data-sa="fer-del" data-id="${sc.id}" data-i="${i}">✕</button></div>`).join('')}
@@ -1061,7 +1079,7 @@ function msAct(a){const it=S.ms.items;
  else if(a==='m-paste')msPaste();
  else if(a==='m-dup')msPaste(msCopy(),true);
  else if(a==='m-ec'){if(!it.some(i=>i.k==='wall'))return toast('Sélectionne au moins un mur.');openSheet('Épaisseur de calcul',msEcSheet);}
- else if(a==='m-lock'){const ws=it.filter(i=>i.k==='wall'||i.k==='line').map(msObj).filter(o=>o&&(o.sh||o.wid===undefined&&o.t!==undefined));if(!ws.length)return;push();const lk=ws.some(w=>!w.lk);ws.forEach(w=>w.lk=lk);toast(lk?'Verrouillé 🔒':'Déverrouillé.');refresh();}
+ else if(a==='m-lock'){const ws=it.filter(i=>i.k==='wall'||i.k==='line').map(msObj).filter(o=>o&&(o.sh||o.wid===undefined&&o.t!==undefined));if(!ws.length)return;push();const lk=ws.some(w=>!w.lk);ws.forEach(w=>{w.lk=lk;if(!lk)w.lkp=false;});toast(lk?'Verrouillé 🔒':'Déverrouillé.');refresh();}
  else if(a==='m-del'){push();const ids=k=>new Set(it.filter(i=>i.k===k).map(i=>i.id)),W=ids('wall');D.walls=D.walls.filter(x=>!W.has(x.id));D.ops=D.ops.filter(o=>!W.has(o.wid));D.lines=D.lines.filter(x=>!ids('line').has(x.id));D.cotes=D.cotes.filter(x=>!ids('cote').has(x.id));D.posts=D.posts.filter(x=>!ids('post').has(x.id));D.foots=D.foots.filter(x=>!ids('foot').has(x.id));D.mb=D.mb.filter(x=>!ids('mb').has(x.id));S.ms.items=[];computeRooms();refresh();}}
 /* mini pavé numérique (haut de l'écran) */
 function npOpen(title,val,ok,tog){let el=document.getElementById('np');
@@ -1082,7 +1100,7 @@ function npOpen(title,val,ok,tog){let el=document.getElementById('np');
 
 function axPts(q,m){const sg=Math.sign(q.d)||1;let a=q.A,b=q.B,v=Math.abs(q.d);if(m==='net'){a=[q.A[0]+q.n[0]*sg*q.ho,q.A[1]+q.n[1]*sg*q.ho];b=[q.B[0]-q.n[0]*sg*q.hc,q.B[1]-q.n[1]*sg*q.hc];v=v-q.ho-q.hc;}return{a,b,v,mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
 function axM(){const k=selKey();return S.axSet&&S.axSet.key===k?S.axSet.m:(S.dupKey===k?'axe':'net');}
-const ATELIER_VER='Atelier V33.8 · 10 déc';
+const ATELIER_VER='Atelier V33.9 · 14 déc';
 /* ===== V27 : meubles (vue de dessus, symboles simples) ===== */
 const FR=(x,y,w,h,r,f)=>({t:'R',x,y,w,h,r:r||0,f:f===undefined?1:f}),FE=(x,y,w,h,f)=>({t:'E',x,y,w,h,f:f===undefined?1:f}),FL=(x1,y1,x2,y2)=>({t:'L',x1,y1,x2,y2}),FT=(s,x,y,h)=>({t:'T',s,x,y,h});
 const FB=two=>[FR(0,0,1,1,.03)].concat(two?[FR(.06,.05,.41,.15,.3),FR(.53,.05,.41,.15,.3)]:[FR(.14,.05,.72,.15,.3)],[FL(0,.36,1,.36)]);
@@ -1359,7 +1377,7 @@ function downOne(p){const t=S.tool,v=view(),w=toW(p);dn={p,mode:null,v0:{ox:v.ox
   if(!S.dupMode){const h0=hitTest(w,p.touch);if(h0&&h0.h==='r'&&(h0.k==='wall'||h0.k==='line')){S.sel={k:h0.k,id:h0.id};dupSel(true);dn.dg=true;}}
   const h=S.dupMode&&getSel()?{k:S.sel.k,id:S.sel.id}:hitTest(w,p.touch);
   if(h){const prev=S.sel&&S.sel.k===h.k&&S.sel.id===h.id;S.sel={k:h.k,id:h.id};
-   {const ho=getSel();if(ho&&(h.k==='wall'||(h.k==='line'&&ho.sh))&&ho.lk&&!S.dupMode&&h.h!=='r'){dn.mode='tapsel';toast((h.k==='wall'?'Mur':'Forme')+' verrouillé(e) 🔒 : touche « Déverr. » pour le bouger.');refresh();return;}}
+   {const ho=getSel();if(ho&&(h.k==='wall'||(h.k==='line'&&ho.sh))&&ho.lk&&!S.dupMode&&h.h!=='r'){const shF=h.k==='line'&&ho.sh&&!ho.lkp;if(!shF||(h.h&&h.h!=='m')){dn.mode='tapsel';toast(shF?'Taille verrouillée 🔒 : tu peux déplacer la forme, pas la redimensionner.':(h.k==='wall'?'Mur':'Forme')+' verrouillé(e) 🔒 : touche « Déverr. » pour le bouger.');refresh();return;}}}
    if(prev&&!h.h&&!S.dupMode&&(h.k==='wall'||h.k==='beam'||h.k==='line'))h.h='m';
    if(h.k==='line'&&h.h==='ro'){const o=getSel();dn.mode='rotline';dn.pushed=false;dn.c=[(o.x1+o.x2)/2,(o.y1+o.y2)/2];dn.orig=[o.x1,o.y1,o.x2,o.y2];dn.a0=Math.atan2(w[1]-dn.c[1],w[0]-dn.c[0]);dn.g=grpAround(o);dn.d0=lineDeg(o);}
    else if((h.k==='mb'||h.k==='post')&&h.h==='rt'){dn.mode='rotmb';dn.pushed=false;}
@@ -1402,7 +1420,7 @@ function moveOne(p){const d=Math.hypot(p.x-p.sx,p.y-p.sy),v=view(),w=toW(p);if(d
   if(dn.mid){o.x1=c[0]-ux*L/2;o.y1=c[1]-uy*L/2;o.x2=c[0]+ux*L/2;o.y2=c[1]+uy*L/2;}else{o.x1=c[0];o.y1=c[1];o.x2=c[0]+ux*L;o.y2=c[1]+uy*L;}grpFollow(o,dn.grp);
   let dg=((Math.atan2(o.y2-o.y1,o.x2-o.x1)*180/Math.PI)%180+180)%180;S.rotTxt={p:[c[0]+.2,c[1]],t:fmt(dg,1)+'°'+(snapped?' ✓':'')};schedRooms();draw();return;}
 
- if(m==='grpmove'){if(!dn.pushed){push();dn.pushed=true;}let dx=w[0]-dn.w0[0],dy=w[1]-dn.w0[1];if(D.set.snap){dx=Math.round(dx*10)/10;dy=Math.round(dy*10)/10;}dn.orig.forEach(e=>{if(e.o.lk)return;if(e.c.length===4){e.o.x1=e.c[0]+dx;e.o.y1=e.c[1]+dy;e.o.x2=e.c[2]+dx;e.o.y2=e.c[3]+dy;}else{e.o.x=e.c[0]+dx;e.o.y=e.c[1]+dy;}});schedRooms();draw();return;}
+ if(m==='grpmove'){if(!dn.pushed){push();dn.pushed=true;}let dx=w[0]-dn.w0[0],dy=w[1]-dn.w0[1];if(D.set.snap){dx=Math.round(dx*10)/10;dy=Math.round(dy*10)/10;}dn.orig.forEach(e=>{if(e.o.lk&&!(e.o.sh&&!e.o.lkp))return;if(e.c.length===4){e.o.x1=e.c[0]+dx;e.o.y1=e.c[1]+dy;e.o.x2=e.c[2]+dx;e.o.y2=e.c[3]+dy;}else{e.o.x=e.c[0]+dx;e.o.y=e.c[1]+dy;}});schedRooms();draw();return;}
  if(m==='marq'){S.marq={a:dn.a,b:w};draw();return;}
  if(m==='lbmove'){if(!dn.moved)return;if(!dn.pushed){push();dn.pushed=true;}dn.lh.o.lo=[dn.lo0[0]+(w[0]-dn.w0[0]),dn.lo0[1]+(w[1]-dn.w0[1])];draw();return;}
  if(m==='rotline'){const o=getSel();if(!dn.pushed){push();dn.pushed=true;}let td=dn.d0+(Math.atan2(w[1]-dn.c[1],w[0]-dn.c[0])-dn.a0)*180/Math.PI;td=Math.round(td);const wl=[];D.walls.forEach(q=>{const a=Math.atan2(q.y2-q.y1,q.x2-q.x1)*180/Math.PI;wl.push(a,a+90);});for(let k=0;k<=4;k++)wl.push(k*45);
@@ -1540,7 +1558,7 @@ function renderQbar(){const q=$('#qbar'),sel=getSel();if(S.tool==='multi'&&S.mod
  if(k==='wall'){h+=b('rot90','rot','90°')+b('keep','cote','Coter')+b('lock',sel.lk?'lock':'unlock',sel.lk?'Déverr.':'Verrou',sel.lk?'hot':'')+b('lnk','link',D.set.link===false?'Coins libres':'Coins liés');
   const bad=[1,2].find(e=>{const P=e===1?[sel.x1,sel.y1]:[sel.x2,sel.y2],Q=e===1?[sel.x2,sel.y2]:[sel.x1,sel.y1],ref=refAngle(P,sel.id);return ref!=null&&Math.abs(angDiff(Math.atan2(Q[1]-P[1],Q[0]-P[0]),ref)*180/Math.PI-90)>=.3;});
   if(bad)h+=b('sq'+bad,'eq','Équerre','hot');}
- else if(k==='line'&&sel.sh)h+=b('shlk',sel.lk?'lock':'unlock',sel.lk?'Déverr.':'Verrou',sel.lk?'hot':'')+b('shfill','eq','Remplir')+b('shpot','post','Poteau',sel.pot?'hot':'');
+ else if(k==='line'&&sel.sh)h+=b('shlk',sel.lk?'lock':'unlock',sel.lk?'Déverr.':'Verr. taille',sel.lk?'hot':'')+b('shlkp',sel.lkp?'lock':'unlock',sel.lkp?'Pos. figée':'Figer pos.',sel.lkp?'hot':'')+b('shfill','eq','Remplir')+b('shpot','post','Poteau',sel.pot?'hot':'');
  else if(k==='line')h+=b('rot90','rot','90°')+b('toWall','link','En mur')+b('lsq','eq','Aligner')+b('lcl','link',sel.cl?'Ferme ✓':'Ferme',sel.cl?'hot':'')+b('lfr','link',sel.fr?'Recoller':'Décoller',sel.fr?'hot':'');
  else if(k==='beam')h+=b('rot','rot','Pivoter');
  else if(k==='op'){h+=b('ctr','eq','Centrer');if(sel.k==='door')h+=b('hinge','mir','Miroir')+b('side','flip','Sens');}
@@ -1560,7 +1578,8 @@ $('#qbar').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(
  else if(a==='lcl'){push();s.cl=!s.cl;computeRooms();refresh();toast(s.cl?'Ce trait ferme les pièces (véranda).':'Ce trait ne ferme plus de pièce.');}
  else if(a==='toWall'){const l=getSel();if(l&&toWalls([l])){S.sel={k:'wall',id:l.id};computeRooms();refresh();toast('Trait converti en mur.');}}
  else if(a==='rotl'||a==='rotr'){push();rotObj(s,(a==='rotl'?-1:1)*(D.set.rstep||15));computeRooms();refresh();}
- else if(a==='shlk'){push();s.lk=!s.lk;toast(s.lk?'Forme verrouillée 🔒 : elle ne bouge plus.':'Forme déverrouillée.');refresh();}
+ else if(a==='shlk'){push();s.lk=!s.lk;if(!s.lk)s.lkp=false;toast(s.lk?'Taille verrouillée 🔒 : la forme reste déplaçable.':'Forme déverrouillée.');refresh();}
+ else if(a==='shlkp'){push();s.lkp=!s.lkp;if(s.lkp)s.lk=true;toast(s.lkp?'Position figée 📌 : la forme ne bouge plus.':'Position libre : la forme peut être déplacée.');refresh();}
  else if(a==='lock'){push();s.lk=!s.lk;toast(s.lk?'Mur verrouillé : il ne bouge plus.':'Mur déverrouillé.');refresh();}
  else if(a==='lnk'){D.set.link=D.set.link===false;touch();renderCtx();draw();toast(D.set.link===false?'Coins libres : un mur se décolle seul.':'Coins liés : les murs voisins suivent.');}
  else if(a==='ctr'){opCenter(s);}else if(a==='hinge'){push();s.hinge=s.hinge?0:1;refresh();}else if(a==='side'){push();s.side=s.side?0:1;refresh();}
@@ -1611,7 +1630,7 @@ function shapeRows(o){const w=Math.abs(o.x2-o.x1),h=Math.abs(o.y2-o.y1),cur=o.fi
  <div class="row"><label>Remplissage</label>${SFILLS.map(([v,l])=>chip('sfill',v,l,cur===v)).join('')}</div>
  <div class="row"><button class="chip" data-act="spot" aria-pressed="${!!o.pot}">Poteau (colonne ${o.sh==='circle'?'ronde':'carrée'})</button></div>
  <div class="row"><label>Trait</label>${[[.5,'Très fin'],[1,'Fin'],[2,'Moyen'],[3,'Épais']].map(([k,l])=>chip('lw',k,l,o.w===k)).join('')}${LCOL.map(x=>`<button class="chip csw" data-act="lc" data-v="${x}" style="background:${x}" aria-label="${x}" aria-pressed="${(o.col||'#0f172a')===x}"></button>`).join('')}</div>
- <div class="row"><button class="chip" data-act="shlkc" aria-pressed="${!!o.lk}">🔒 Verrouillé (ne bouge plus)</button><button class="btn bad sm" data-act="del">Supprimer</button></div>`;}
+ <div class="row"><button class="chip" data-act="shlkc" aria-pressed="${!!o.lk}">🔒 Taille verrouillée (déplaçable)</button><button class="chip" data-act="shlkpc" aria-pressed="${!!o.lkp}">📌 Position figée</button><button class="btn bad sm" data-act="del">Supprimer</button></div>`;}
 function renderCtx(){const el=$('#ctx');let h='';const sel=getSel(),t=S.tool;
  if(selKey()!==S.lastKey){S.lastKey=selKey();S.panel=false;}
  renderQbar();
@@ -1680,7 +1699,7 @@ $('#ctx').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
   case 'lk':D.set.lkind=v;touch();renderCtx();break;
   case 'lwall':chg(()=>{s.col='wall';s.st='c';s.w=2;});break;
   case 'lcl':chg(()=>s.cl=!s.cl);break;case 'lmode':D.set.lang=v;touch();renderCtx();break;case 'rst':D.set.rstep=+v;touch();renderCtx();break;case 'lrotl':case 'lrotr':chg(()=>rotLine(s,(a==='lrotl'?-1:1)*(D.set.rstep||15)));break;
-  case 'wlock':case 'shlkc':chg(()=>s.lk=!s.lk);break;case 'wlink':D.set.link=D.set.link===false;touch();renderCtx();break;
+  case 'wlock':case 'shlkc':chg(()=>{s.lk=!s.lk;if(!s.lk)s.lkp=false;});break;case 'shlkpc':chg(()=>{s.lkp=!s.lkp;if(s.lkp)s.lk=true;});break;case 'wlink':D.set.link=D.set.link===false;touch();renderCtx();break;
   case 'thk':D.set.thk=+v;touch();renderCtx();break;case 'bs':D.set.beamS=+v;touch();renderCtx();break;
   case 'snap':D.set.snap=!D.set.snap;touch();renderCtx();break;
   case 'wfix1':case 'wfix2':fixWall(s,a==='wfix1'?1:2);break;
@@ -1865,7 +1884,8 @@ $('#sh-b').addEventListener('change',e=>{const f=e.target.dataset.sf,pf=e.target
  if(f&&n>0){D.set[f]=n;if(PFK.includes(f))prefSet(f);touch();draw();}
  if(pf&&/^agg\d+$/.test(pf)&&String(e.target.value).trim()===''){delete D.pr[pf];touch();refreshSheet();}else if(pf&&n>=0){D.pr[pf]=n;touch();refreshSheet();}});
 $('#sh-b').addEventListener('change',e=>{const t=e.target,k=t.dataset.sk;if(!k)return;const sc=D.sec.find(q=>q.id===+t.dataset.sid);if(!sc)return;const raw=String(t.value).replace(',','.').trim(),n=parseFloat(raw);push();
- if(k==='n')sc.n=(raw||sc.n).slice(0,12);
+ if(k==='n'){sc.n=(raw||sc.n).slice(0,12);if(D.sec.some(q=>q!==sc&&q.n===sc.n))toast('⚠ Le code '+sc.n+' existe déjà sur un autre type.',3800);}
+ else if(k==='ak0'||k==='ak1'){const cd=t.closest('.card'),g=q=>parseFloat(String((cd.querySelector('[data-sk='+q+'][data-sid="'+sc.id+'"]')||{}).value).replace(',','.'));secResize(sc,g('ak0'),g('ak1'));}
  else if(k==='sl'||k==='sw'){if(n>0){sc[k]=n/100;secApply(sc);}}
  else if(k==='h')sc.h=n>0?(sc.t==='s'&&n>3?n/100:n):null;
  else{const f=(sc.fer||[])[+t.dataset.i];if(f){if(k==='fq')f.q=n>=0?n:null;else if(k==='fd')f.d=n>0?n:null;}}
