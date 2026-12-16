@@ -321,14 +321,14 @@ function nearestAng(th,list){let best=null,bd=9;list.forEach(c=>{const d=angDiff
 const LS={c:[],d:[9,6],p:[.1,5],dp:[14,5,1,5]};
 function rotLine(s,deg){const r=deg*Math.PI/180,c=Math.cos(r),sn=Math.sin(r),mx=(s.x1+s.x2)/2,my=(s.y1+s.y2)/2;[['x1','y1'],['x2','y2']].forEach(([a,b])=>{const dx=s[a]-mx,dy=s[b]-my;s[a]=mx+dx*c-dy*sn;s[b]=my+dx*sn+dy*c;});}
 const lineDeg=l=>((Math.atan2(l.y2-l.y1,l.x2-l.x1)*180/Math.PI)%180+180)%180;
-function snapLine(w,from,free){const tol=18/V.s;let best=null,bd=(free?4:12)/V.s;const L=[];S.snapG=null;S.snapMark=null;
+function snapLine(w,from,free,self){const tol=18/V.s;let best=null,bd=(free?4:12)/V.s;const L=[];S.snapG=null;S.snapMark=null;
  const add=(x,y)=>{const d=Math.hypot(x-w[0],y-w[1]);if(d<bd){bd=d;best=[x,y];}};
  D.walls.forEach(o=>{const l=wlen(o)||1,ux=(o.x2-o.x1)/l,uy=(o.y2-o.y1)/l,nx=-uy,ny=ux,h=o.t/2;
   [[o.x1,o.y1],[o.x2,o.y2]].forEach(e=>{add(e[0],e[1]);[-1,1].forEach(sg=>{add(e[0]+nx*h*sg,e[1]+ny*h*sg);[-1,1].forEach(c=>add(e[0]+nx*h*sg+ux*h*c,e[1]+ny*h*sg+uy*h*c));});});
   [-1,0,1].forEach(sg=>L.push({x:o.x1+nx*h*sg,y:o.y1+ny*h*sg,ux,uy,len:l,sg}));});
- D.lines.forEach(o=>{add(o.x1,o.y1);add(o.x2,o.y2);});D.posts.forEach(q=>add(q.x,q.y));
+ D.lines.forEach(o=>{add(o.x1,o.y1);add(o.x2,o.y2);if(o===self||o.sh)return;const ll=Math.hypot(o.x2-o.x1,o.y2-o.y1);if(ll>.05)L.push({x:o.x1,y:o.y1,ux:(o.x2-o.x1)/ll,uy:(o.y2-o.y1)/ll,len:ll,sg:0,seg:1});});D.posts.forEach(q=>add(q.x,q.y));
  if(best){S.snapMark=best;return best;}
- const proj=(p)=>{let bp=null,bb=tol;L.forEach(l=>{const t=(p[0]-l.x)*l.ux+(p[1]-l.y)*l.uy,px=l.x+l.ux*t,py=l.y+l.uy*t,d=Math.hypot(px-p[0],py-p[1]);if(d<bb){bb=d;bp=[px,py];S.snapG={l,p:bp};}});return bp;};
+ const proj=(p)=>{let bp=null,bb=tol;L.forEach(l=>{const t=(p[0]-l.x)*l.ux+(p[1]-l.y)*l.uy,px=l.x+l.ux*t,py=l.y+l.uy*t,d=Math.hypot(px-p[0],py-p[1]);if(l.seg&&(t<-.03||t>l.len+.03))return;if(d<bb){bb=d;bp=[px,py];S.snapG={l,p:bp};}});return bp;};
  let p=w.slice();
  if(from){const dx=w[0]-from[0],dy=w[1]-from[1],len=Math.hypot(dx,dy);if(len<1e-6)return p;
   const th=Math.atan2(dy,dx),mode=D.set.lang||'libre',cands=[0,R90,Math.PI,-R90];
@@ -336,7 +336,7 @@ function snapLine(w,from,free){const tol=18/V.s;let best=null,bd=(free?4:12)/V.s
   let list=cands,thr=4*Math.PI/180;if(mode==='pas15'){list=cands.slice();for(let k=0;k<24;k++)list.push(k*Math.PI/12);thr=Math.PI;}else if(mode==='droit')thr=Math.PI;
   const r=nearestAng(th,list);
   if(r.d<thr){const c=r.c,ux=Math.cos(c),uy=Math.sin(c);let t=Math.max(0,dx*ux+dy*uy);p=[from[0]+ux*t,from[1]+uy*t];
-   let bi=null,gi=null,bdi=tol;L.forEach(l=>{const den=ux*l.uy-uy*l.ux;if(Math.abs(den)<.05)return;const s2=((l.x-from[0])*l.uy-(l.y-from[1])*l.ux)/den;if(s2<.02)return;const pt=[from[0]+s2*ux,from[1]+s2*uy],d=Math.hypot(pt[0]-p[0],pt[1]-p[1]);if(d<bdi){bdi=d;bi=pt;gi=l;}});
+   let bi=null,gi=null,bdi=tol;L.forEach(l=>{const den=ux*l.uy-uy*l.ux;if(Math.abs(den)<.05)return;const s2=((l.x-from[0])*l.uy-(l.y-from[1])*l.ux)/den;if(s2<.02)return;const pt=[from[0]+s2*ux,from[1]+s2*uy],d=Math.hypot(pt[0]-p[0],pt[1]-p[1]);if(l.seg){const tt=(pt[0]-l.x)*l.ux+(pt[1]-l.y)*l.uy;if(tt<-.03||tt>l.len+.03)return;}if(d<bdi){bdi=d;bi=pt;gi=l;}});
    if(bi){p=bi;S.snapG={l:gi,p:bi};}else if(D.set.snap){t=Math.round(t*20)/20;p=[from[0]+ux*t,from[1]+uy*t];}}
   else{const q=proj(p);if(q)p=q;}}
  else{const q=proj(p);p=q||(D.set.snap?[Math.round(p[0]*10)/10,Math.round(p[1]*10)/10]:p);}
@@ -678,8 +678,9 @@ function postPlace(o,x,y,keep,mode,rad){mode=mode||pmode();S.pmag=null;
    let al=clamp((x-w.x1)*ux+(y-w.y1)*uy,0,L);if(D.set.snap)al=Math.round(al*100)/100;
    const sd=(x-w.x1)*nx+(y-w.y1)*ny,side=sd<0?-1:1;if(!keep)o.sw=D.set.postW||w.t;
    let corner=false;const te=w.t/2+Math.min(.15,8/V.s);if(al<te){al=0;corner=true;}else if(L-al<te){al=L;corner=true;}
-   const off=mode==='fleur'?side*Math.abs(w.t/2-o.sw/2):0;o.x=w.x1+ux*al+nx*off;o.y=w.y1+uy*al+ny*off;o.a=ang;
+   const off0=mode==='fleur'?side*Math.abs(w.t/2-o.sw/2):0;let off=off0;o.x=w.x1+ux*al+nx*off;o.y=w.y1+uy*al+ny*off;o.a=ang;
    if(!keep){if(corner)o.sl=D.set.postL||w.t;else if(!o.sl||o.sl===w.t)o.sl=D.set.postL||D.set.postS;}
+   if(!corner&&mode!=='libre'&&o.sl){const hh=o.sl/2,tl=Math.min(.04,10/V.s);let a2=null;if(Math.abs(al-hh)<tl)a2=hh;else if(Math.abs(L-al-hh)<tl)a2=L-hh;if(a2!=null&&a2>=0&&a2<=L){al=a2;o.x=w.x1+ux*al+nx*off;o.y=w.y1+uy*al+ny*off;}}
    S.pmag={id:w.id,side:mode==='fleur'?(o.sw>w.t+.001?-side:side):0};return true;}}
  o.x=D.set.snap?Math.round(x*100)/100:x;o.y=D.set.snap?Math.round(y*100)/100:y;return false;}
 function postNear(o,rad){let b=null;D.walls.forEach(w=>{if(wlen(w)<.05)return;const r=distSeg(o.x,o.y,w.x1,w.y1,w.x2,w.y2);if(r.d<w.t/2+rad&&(!b||r.d<b.d))b={w,d:r.d};});return b&&b.w;}
@@ -695,6 +696,7 @@ function postRows(sel){const a=Math.round((((sel.a||0)*180/Math.PI)%360+360)%360
  return `<div class="row"><label>Section</label><button class="btn sm" data-act="psec">${(secSync(),secOf(sel)||{n:'Auto'}).n}</button></div><div class="row"><label>Angle</label><input class="inp n" inputmode="decimal" data-f="pang" value="${fmt(a,2).replace(/\s/g,'')}"><span>°</span><button class="btn sm" data-act="prot">↻ 90°</button><button class="btn sm" data-act="pal">Suivre le mur</button></div>
  <div class="row"><label>À fleur</label><button class="btn sm" data-act="pface">Affleurer</button><button class="btn sm" data-act="pflip">⇄ Autre face</button><button class="btn sm" data-act="pcent">Centrer</button></div>
  <div class="row"><label>Pousser</label>${ar('◀','-1,0')}${ar('▲','0,-1')}${ar('▼','0,1')}${ar('▶','1,0')}${[1,5].map(x=>chip('pstp',x,x+' cm',st===x)).join('')}</div>
+ <div class="row"><button class="chip" data-act="shlkc" aria-pressed="${!!sel.lk}">🔒 Taille verrouillée (déplaçable)</button><button class="chip" data-act="shlkpc" aria-pressed="${!!sel.lkp}">📌 Position figée</button></div>
  <div class="row"><button class="btn bad sm" data-act="del">Supprimer</button></div>`;}
 function snapPt(p,from,excl,force,skip){let x=p[0],y=p[1];const kind=force||S.tool==='wall'||S.tool==='beam'||S.tool==='line',tol=16/V.s;
  const pts=[];const ex=k=>excl&&excl.has(k);
@@ -1100,7 +1102,7 @@ function npOpen(title,val,ok,tog){let el=document.getElementById('np');
 
 function axPts(q,m){const sg=Math.sign(q.d)||1;let a=q.A,b=q.B,v=Math.abs(q.d);if(m==='net'){a=[q.A[0]+q.n[0]*sg*q.ho,q.A[1]+q.n[1]*sg*q.ho];b=[q.B[0]-q.n[0]*sg*q.hc,q.B[1]-q.n[1]*sg*q.hc];v=v-q.ho-q.hc;}return{a,b,v,mid:[(a[0]+b[0])/2,(a[1]+b[1])/2]};}
 function axM(){const k=selKey();return S.axSet&&S.axSet.key===k?S.axSet.m:(S.dupKey===k?'axe':'net');}
-const ATELIER_VER='Atelier V33.9 · 14 déc';
+const ATELIER_VER='Atelier V34.0 · 16 déc';
 /* ===== V27 : meubles (vue de dessus, symboles simples) ===== */
 const FR=(x,y,w,h,r,f)=>({t:'R',x,y,w,h,r:r||0,f:f===undefined?1:f}),FE=(x,y,w,h,f)=>({t:'E',x,y,w,h,f:f===undefined?1:f}),FL=(x1,y1,x2,y2)=>({t:'L',x1,y1,x2,y2}),FT=(s,x,y,h)=>({t:'T',s,x,y,h});
 const FB=two=>[FR(0,0,1,1,.03)].concat(two?[FR(.06,.05,.41,.15,.3),FR(.53,.05,.41,.15,.3)]:[FR(.14,.05,.72,.15,.3)],[FL(0,.36,1,.36)]);
@@ -1222,9 +1224,10 @@ function hitTest(w,touch){const tol=(touch?20:12)/V.s,ht=tol*1.1;const sel=getSe
 }
  if(sel&&S.tool==='select'&&S.sel.k==='post'){const a=sel.a||0,c=Math.cos(a),sn=Math.sin(a),s_=V.s,f=pfr(sel,s_),P=(lx,ly)=>[sel.x+(lx*c-ly*sn)/s_,sel.y+(lx*sn+ly*c)/s_],near=(p,r)=>Math.hypot(w[0]-p[0],w[1]-p[1])<r/s_;
    const q=ppos(sel,s_),Sx=(d,r)=>Math.hypot(w[0]-(sel.x+d[0]/s_),w[1]-(sel.y+d[1]/s_))<r/s_;
-   if(Sx(q.rt,17))return{k:'post',id:sel.id,h:'rt'};
-   const cs=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let i=0;i<4;i++)if(near(P(cs[i][0]*f.hx,cs[i][1]*f.hy),13))return{k:'post',id:sel.id,h:'c'+i};
-   if(Sx(q.pl,21))return{k:'post',id:sel.id,h:'pl'};if(Sx(q.pw,21))return{k:'post',id:sel.id,h:'pw'};}
+   if(!sel.lkp){if(Sx(q.rt,17))return{k:'post',id:sel.id,h:'rt'};
+   const small=Math.min(sel.sl,sel.sw)*s_<30;
+   if(!sel.lk){if(!small){const cs=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let i=0;i<4;i++)if(near(P(cs[i][0]*f.hx,cs[i][1]*f.hy),13))return{k:'post',id:sel.id,h:'c'+i};}
+   if(Sx(q.pl,21))return{k:'post',id:sel.id,h:'pl'};if(Sx(q.pw,21))return{k:'post',id:sel.id,h:'pw'};}}}
  if(sel&&S.tool==='select'&&S.sel.k==='mb'){const a=sel.a||0,c=Math.cos(a),sn=Math.sin(a),off=3/V.s,hx=sel.sl/2+off,hy=sel.sw/2+off,loc=(lx,ly)=>[sel.x+lx*c-ly*sn,sel.y+lx*sn+ly*c];
    const rp=loc(0,-hy-30/V.s);if(Math.hypot(w[0]-rp[0],w[1]-rp[1])<ht*1.3)return{k:'mb',id:sel.id,h:'rt'};
    const cs=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let i=0;i<4;i++){const p=loc(cs[i][0]*hx,cs[i][1]*hy);if(Math.hypot(w[0]-p[0],w[1]-p[1])<ht*1.3)return{k:'mb',id:sel.id,h:'c'+i};}}
@@ -1377,6 +1380,7 @@ function downOne(p){const t=S.tool,v=view(),w=toW(p);dn={p,mode:null,v0:{ox:v.ox
   if(!S.dupMode){const h0=hitTest(w,p.touch);if(h0&&h0.h==='r'&&(h0.k==='wall'||h0.k==='line')){S.sel={k:h0.k,id:h0.id};dupSel(true);dn.dg=true;}}
   const h=S.dupMode&&getSel()?{k:S.sel.k,id:S.sel.id}:hitTest(w,p.touch);
   if(h){const prev=S.sel&&S.sel.k===h.k&&S.sel.id===h.id;S.sel={k:h.k,id:h.id};
+   {const hp=getSel();if(hp&&h.k==='post'&&hp.lkp&&!S.dupMode){dn.mode='tapsel';toast('Poteau figé 📌 : touche « Déverr. » pour le bouger.');refresh();return;}}
    {const ho=getSel();if(ho&&(h.k==='wall'||(h.k==='line'&&ho.sh))&&ho.lk&&!S.dupMode&&h.h!=='r'){const shF=h.k==='line'&&ho.sh&&!ho.lkp;if(!shF||(h.h&&h.h!=='m')){dn.mode='tapsel';toast(shF?'Taille verrouillée 🔒 : tu peux déplacer la forme, pas la redimensionner.':(h.k==='wall'?'Mur':'Forme')+' verrouillé(e) 🔒 : touche « Déverr. » pour le bouger.');refresh();return;}}}
    if(prev&&!h.h&&!S.dupMode&&(h.k==='wall'||h.k==='beam'||h.k==='line'))h.h='m';
    if(h.k==='line'&&h.h==='ro'){const o=getSel();dn.mode='rotline';dn.pushed=false;dn.c=[(o.x1+o.x2)/2,(o.y1+o.y2)/2];dn.orig=[o.x1,o.y1,o.x2,o.y2];dn.a0=Math.atan2(w[1]-dn.c[1],w[0]-dn.c[0]);dn.g=grpAround(o);dn.d0=lineDeg(o);}
@@ -1420,7 +1424,7 @@ function moveOne(p){const d=Math.hypot(p.x-p.sx,p.y-p.sy),v=view(),w=toW(p);if(d
   if(dn.mid){o.x1=c[0]-ux*L/2;o.y1=c[1]-uy*L/2;o.x2=c[0]+ux*L/2;o.y2=c[1]+uy*L/2;}else{o.x1=c[0];o.y1=c[1];o.x2=c[0]+ux*L;o.y2=c[1]+uy*L;}grpFollow(o,dn.grp);
   let dg=((Math.atan2(o.y2-o.y1,o.x2-o.x1)*180/Math.PI)%180+180)%180;S.rotTxt={p:[c[0]+.2,c[1]],t:fmt(dg,1)+'°'+(snapped?' ✓':'')};schedRooms();draw();return;}
 
- if(m==='grpmove'){if(!dn.pushed){push();dn.pushed=true;}let dx=w[0]-dn.w0[0],dy=w[1]-dn.w0[1];if(D.set.snap){dx=Math.round(dx*10)/10;dy=Math.round(dy*10)/10;}dn.orig.forEach(e=>{if(e.o.lk&&!(e.o.sh&&!e.o.lkp))return;if(e.c.length===4){e.o.x1=e.c[0]+dx;e.o.y1=e.c[1]+dy;e.o.x2=e.c[2]+dx;e.o.y2=e.c[3]+dy;}else{e.o.x=e.c[0]+dx;e.o.y=e.c[1]+dy;}});schedRooms();draw();return;}
+ if(m==='grpmove'){if(!dn.pushed){push();dn.pushed=true;}let dx=w[0]-dn.w0[0],dy=w[1]-dn.w0[1];if(D.set.snap){dx=Math.round(dx*10)/10;dy=Math.round(dy*10)/10;}dn.orig.forEach(e=>{if(e.o.lk&&!((e.o.sh||e.o.x1===undefined)&&!e.o.lkp))return;if(e.c.length===4){e.o.x1=e.c[0]+dx;e.o.y1=e.c[1]+dy;e.o.x2=e.c[2]+dx;e.o.y2=e.c[3]+dy;}else{e.o.x=e.c[0]+dx;e.o.y=e.c[1]+dy;}});schedRooms();draw();return;}
  if(m==='marq'){S.marq={a:dn.a,b:w};draw();return;}
  if(m==='lbmove'){if(!dn.moved)return;if(!dn.pushed){push();dn.pushed=true;}dn.lh.o.lo=[dn.lo0[0]+(w[0]-dn.w0[0]),dn.lo0[1]+(w[1]-dn.w0[1])];draw();return;}
  if(m==='rotline'){const o=getSel();if(!dn.pushed){push();dn.pushed=true;}let td=dn.d0+(Math.atan2(w[1]-dn.c[1],w[0]-dn.c[0])-dn.a0)*180/Math.PI;td=Math.round(td);const wl=[];D.walls.forEach(q=>{const a=Math.atan2(q.y2-q.y1,q.x2-q.x1)*180/Math.PI;wl.push(a,a+90);});for(let k=0;k<=4;k++)wl.push(k*45);
@@ -1428,7 +1432,7 @@ function moveOne(p){const d=Math.hypot(p.x-p.sx,p.y-p.sy),v=view(),w=toW(p);if(d
   o.x1=dn.orig[0];o.y1=dn.orig[1];o.x2=dn.orig[2];o.y2=dn.orig[3];rotLine(o,td-dn.d0);grpFollow(o,dn.g);S.rotTxt={p:dn.c,t:fmt((((td%180)+180)%180),td%1?1:0)+'°'};schedRooms();draw();return;}
  if(m==='grot'){if(!dn.pushed){push();dn.pushed=true;}const c=dn.c;let d=Math.atan2(w[1]-c[1],w[0]-c[0])-dn.ang0,dg=d*180/Math.PI;dg=Math.round(dg);const n90=Math.round(dg/90)*90;if(Math.abs(dg-n90)<=3)dg=n90;d=dg*Math.PI/180;const co=Math.cos(d),si=Math.sin(d),rp=(x,y)=>[c[0]+(x-c[0])*co-(y-c[1])*si,c[1]+(x-c[0])*si+(y-c[1])*co];
   dn.orig.forEach(e=>{if(e.o.lk)return;if(e.c.length===4){const a=rp(e.c[0],e.c[1]),b=rp(e.c[2],e.c[3]);e.o.x1=a[0];e.o.y1=a[1];e.o.x2=b[0];e.o.y2=b[1];}else{const a=rp(e.c[0],e.c[1]);e.o.x=a[0];e.o.y=a[1];e.o.a=e.a+d;}});S.rotTxt={p:c,t:((dg%360)+360)%360+'°'};schedRooms();draw();return;}
- if(m==='endpoint'){const o=getSel();if(!dn.pushed){push();dn.pushed=true;}const far=dn.which===1?[o.x2,o.y2]:[o.x1,o.y1];const isC=S.sel.k==='cote';let q=isC?snapCote(w,null,null).p:S.sel.k==='line'?snapLine(w,far,o.fr):snapPt(w,far,dn.excl,true,S.sel.k==='wall'?o.id:null);S.parG=null;S.alG=null;
+ if(m==='endpoint'){const o=getSel();if(!dn.pushed){push();dn.pushed=true;}const far=dn.which===1?[o.x2,o.y2]:[o.x1,o.y1];const isC=S.sel.k==='cote';let q=isC?snapCote(w,null,null).p:S.sel.k==='line'?snapLine(w,far,o.fr,o):snapPt(w,far,dn.excl,true,S.sel.k==='wall'?o.id:null);S.parG=null;S.alG=null;
   if(S.sel.k==='wall'){const Lr=Math.hypot(q[0]-far[0],q[1]-far[1]);if(Lr>.3){let th=Math.atan2(q[1]-far[1],q[0]-far[0]);if(Math.abs(Math.sin(2*th))>.03){let bd=2.5*Math.PI/180,bp=null;D.walls.forEach(w2=>{if(w2===o)return;const L2=Math.hypot(w2.x2-w2.x1,w2.y2-w2.y1);if(L2<.3)return;const ph=Math.atan2(w2.y2-w2.y1,w2.x2-w2.x1);let d=(th-ph)%Math.PI;if(d>Math.PI/2)d-=Math.PI;if(d<-Math.PI/2)d+=Math.PI;if(Math.abs(d)<bd){bd=Math.abs(d);bp=th-d;}});if(bp!==null){th=bp;q=[far[0]+Math.cos(th)*Lr,far[1]+Math.sin(th)*Lr];}
     const pg=[];D.walls.forEach(w2=>{if(w2===o)return;const L2=Math.hypot(w2.x2-w2.x1,w2.y2-w2.y1);if(L2<.3)return;const ph=Math.atan2(w2.y2-w2.y1,w2.x2-w2.x1);let d=(th-ph)%Math.PI;if(d>Math.PI/2)d-=Math.PI;if(d<-Math.PI/2)d+=Math.PI;if(Math.abs(d)<.004)pg.push(w2.id);});if(pg.length)S.parG=pg;}
     if(dn.tg){const ux=(q[0]-far[0])/Lr,uy=(q[1]-far[1])/Lr,tol=11/V.s,ax=bestAl([{v:q[0],k:'b'}],dn.tg.X,tol,true),ay=bestAl([{v:q[1],k:'b'}],dn.tg.Y,tol,true);let bs=null;if(ax!==null&&Math.abs(ux)>.2)bs=ax/ux;if(ay!==null&&Math.abs(uy)>.2){const s2=ay/uy;if(bs===null||Math.abs(s2)<Math.abs(bs))bs=s2;}if(bs!==null)q=[q[0]+ux*bs,q[1]+uy*bs];
@@ -1562,7 +1566,7 @@ function renderQbar(){const q=$('#qbar'),sel=getSel();if(S.tool==='multi'&&S.mod
  else if(k==='line')h+=b('rot90','rot','90°')+b('toWall','link','En mur')+b('lsq','eq','Aligner')+b('lcl','link',sel.cl?'Ferme ✓':'Ferme',sel.cl?'hot':'')+b('lfr','link',sel.fr?'Recoller':'Décoller',sel.fr?'hot':'');
  else if(k==='beam')h+=b('rot','rot','Pivoter');
  else if(k==='op'){h+=b('ctr','eq','Centrer');if(sel.k==='door')h+=b('hinge','mir','Miroir')+b('side','flip','Sens');}
- else if(k==='post'){h+=b('rot','rot','Pivoter')+b('pal','eq','Aligner')+b('pmag','link','Aimant',S.pmagOn?'hot':'')+b('psec','select','Section');}
+ else if(k==='post'){h+=b('rot','rot','Pivoter')+b('pal','eq','Aligner')+b('pmag','link','Aimant',S.pmagOn?'hot':'')+b('psec','select','Section')+b('shlk',sel.lk?'lock':'unlock',sel.lk?'Déverr.':'Verr. taille',sel.lk?'hot':'')+b('shlkp',sel.lkp?'lock':'unlock',sel.lkp?'Pos. figée':'Figer pos.',sel.lkp?'hot':'');}
  else if(k==='foot'){h+=b('psec','select','Section');}
  else if(k==='mb'){h+=b('rot','rot','90°');}
  if(k==='room')h+=b('lreset','rl','Recentrer');if(k==='pin')h+='';
@@ -1578,8 +1582,8 @@ $('#qbar').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(
  else if(a==='lcl'){push();s.cl=!s.cl;computeRooms();refresh();toast(s.cl?'Ce trait ferme les pièces (véranda).':'Ce trait ne ferme plus de pièce.');}
  else if(a==='toWall'){const l=getSel();if(l&&toWalls([l])){S.sel={k:'wall',id:l.id};computeRooms();refresh();toast('Trait converti en mur.');}}
  else if(a==='rotl'||a==='rotr'){push();rotObj(s,(a==='rotl'?-1:1)*(D.set.rstep||15));computeRooms();refresh();}
- else if(a==='shlk'){push();s.lk=!s.lk;if(!s.lk)s.lkp=false;toast(s.lk?'Taille verrouillée 🔒 : la forme reste déplaçable.':'Forme déverrouillée.');refresh();}
- else if(a==='shlkp'){push();s.lkp=!s.lkp;if(s.lkp)s.lk=true;toast(s.lkp?'Position figée 📌 : la forme ne bouge plus.':'Position libre : la forme peut être déplacée.');refresh();}
+ else if(a==='shlk'){push();s.lk=!s.lk;if(!s.lk)s.lkp=false;toast(s.lk?'Taille verrouillée 🔒 : '+(S.sel.k==='post'?'le poteau':'la forme')+' reste déplaçable.':(S.sel.k==='post'?'Poteau déverrouillé.':'Forme déverrouillée.'));refresh();}
+ else if(a==='shlkp'){push();s.lkp=!s.lkp;if(s.lkp)s.lk=true;toast(s.lkp?'Position figée 📌 : '+(S.sel.k==='post'?'le poteau':'la forme')+' ne bouge plus.':'Position libre : peut être déplacé.');refresh();}
  else if(a==='lock'){push();s.lk=!s.lk;toast(s.lk?'Mur verrouillé : il ne bouge plus.':'Mur déverrouillé.');refresh();}
  else if(a==='lnk'){D.set.link=D.set.link===false;touch();renderCtx();draw();toast(D.set.link===false?'Coins libres : un mur se décolle seul.':'Coins liés : les murs voisins suivent.');}
  else if(a==='ctr'){opCenter(s);}else if(a==='hinge'){push();s.hinge=s.hinge?0:1;refresh();}else if(a==='side'){push();s.side=s.side?0:1;refresh();}
